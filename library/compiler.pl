@@ -80,15 +80,8 @@ pass1(X) :-
 pass2(_) :-
     write(user_output,'phase pass2'),
     nl(user_output),
-    analize,
-    retype_halt.
-
-retype_halt :-
-    retract(type(P,A,halt)),
-    assertz(type(P,A,nondet)),
-    fail.
-retype_halt.
-
+    analize.
+    
 
 pass3(X) :-
 	write(user_output,'phase pass3'),nl(user_output),
@@ -282,7 +275,7 @@ gen_predicate.
 
 % generate predicate P
 gen_a_pred(P) :- 
-    type(P,_,nondet),gen_nondet_pred(P).     
+    (type(P,_,nondet);type(P,_,halt)),gen_nondet_pred(P).     
 gen_a_pred(P) :- 
     type(P,_,det),gen_det_pred(P).
 gen_a_pred(P) :- 
