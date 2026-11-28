@@ -485,7 +485,7 @@ int b_n_variable_convert(int arglist, int rest, int th)
 int variable_convert1(int x)
 {
     int y;
-    variable_convert4(NIL);	//initialize anonymous N
+
     y = variable_convert2(x);
     if (clausep(x)) {
 	SET_AUX(y, CLAUSE);
@@ -533,20 +533,8 @@ int variable_convert3(int x)
 int variable_convert4(int x)
 {
     int res;
-    static int n;
-    char str1[STRSIZE], str2[STRSIZE];
 
-    //initialize
-    if (x == NIL) {
-	n = 1;
-	return (0);
-    }
-
-    strcpy(str1, "ano_");
-    sprintf(str2, "%d", n);
-    strcat(str1, str2);
-    res = makeconst(str1);
-    n++;
+    res = makeconst("ano_V");
     return (res);
 }
 

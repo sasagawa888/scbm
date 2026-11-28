@@ -4,3 +4,6 @@
 % Its elements are sorted in ascending order, and no duplicates are allowed.
 
 emptyset([]).
+
+
+anony(_).
