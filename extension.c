@@ -421,7 +421,7 @@ int compiler_anonymous_p(int x)
 	if (numberp(x) || structurep(x))
         return (0);
 
-    return (strcmp(GET_NAME(x), "ano_V") == 0);
+    return (strcmp(GET_NAME(x), "anoV") == 0);
 }
 
 
@@ -526,7 +526,7 @@ int variable_convert4(int x)
 {
     int res;
 
-    res = makeconst("ano_V");
+    res = makeconst("anoV");
     return (res);
 }
 
