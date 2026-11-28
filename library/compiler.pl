@@ -419,11 +419,7 @@ gen_head1([[]|Xs],N) :-
 
 gen_head1([X|Xs],N) :-
     n_compiler_anonymous(X),
-    write('Junify_var(arg'),
-    write(N),
-    write(','),
-    gen_a_argument(X),
-    write(',th) == YES'),
+    write('1'),
     n_ifthenelse(Xs \= [],write(' && '),true),
     N1 is N + 1,
     gen_head1(Xs,N1).  
