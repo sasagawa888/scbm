@@ -2231,6 +2231,13 @@ gen_a_det_body(X \= Y) :-
     write(th),
     write(')==NO && Sinc_proof(th)==YES)'),nl.
 
+gen_a_det_body(X == Y) :-
+    write('if(Jeqp('),
+    eval_form(X),
+    write(','),
+    eval_form(Y),
+    write(') && Sinc_proof(th)==YES)'),nl.
+
 gen_a_det_body(X =:= Y) :-
     write('if(Jnumeqp('),
     eval_form(X),
