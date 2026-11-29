@@ -445,9 +445,7 @@ int compiler_variable_p(int x)
 {
     char str[ATOMSIZE];
 
-    if (numberp(x))
-	return (0);
-    if (!!structurep(x))
+    if (numberp(x) || structurep(x))
 	return (0);
     strcpy(str, GET_NAME(x));
     str[3] = NUL;
