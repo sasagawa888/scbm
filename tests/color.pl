@@ -49,3 +49,17 @@ test2 :-
     coloring(_),
     fail.
 test2.
+
+
+/*
+?- ['./tests/color.o'].
+yes
+?- test1(X).
+X = [red,blue,green,red,blue,green,red,blue,green,red,blue,green] .
+yes
+?- test2.
+yes
+?- measure(test2).
+Elapsed Time=0.016959 (second)  14498014(LIPS)
+yes
+*/
