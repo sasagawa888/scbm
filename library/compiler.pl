@@ -169,10 +169,11 @@ gen_pred_def(P) :-
     write(','),write(A),write(','),write(T1),write(');'),nl,!.
 
 pred_type(nondet,1).
+pred_type(halt,1).
 pred_type(det,2).
 pred_type(tail,3).
 pred_type(dyn,4).
-pred_type(mut,5).
+
 
 % generate deftinfix for user op
 gen_def(P) :-
@@ -556,7 +557,7 @@ gen_all_variable2([V|Vs]) :-
     gen_all_variable2(Vs).
 
 gen_SCBM_function1 :-
-    type(P,A,nondet),
+    (type(P,A,nondet);type(P,A,halt)),
     n_atom_convert(P,P1),
     write(P1),write(':'),nl,
     write('switch(arity){'),nl,
@@ -575,7 +576,8 @@ gen_pred_switch :-
     write('}'),nl.
 
 gen_pred_switch1 :-
-    type(P,_,nondet),
+    type(P,_,T),
+    (T = nondet; T = halt),
     ctr_is(0,N),
     ctr_inc(0,_),
     n_atom_convert(P,P1),
@@ -591,7 +593,7 @@ gen_arity_switch(P,[L|Ls]) :-
     gen_arity_switch(P,Ls).
 
 gen_SCBM_function2 :-
-    type(P,A,nondet),
+    (type(P,A,nondet);type(P,A,halt)),
     n_atom_convert(P,P1),
     write(P1),write('_'),write(A),write('entry:'),nl,
     write('if(!call_flag[th]){'),
@@ -621,7 +623,7 @@ gen_clause_switch(P,A,N,M) :-
     gen_clause_switch(P,A,N1,M).
 
 gen_SCBM_function3 :-
-    type(P,A,nondet),
+    (type(P,A,nondet);type(P,A,halt)),
     n_clause_with_arity(P,A,C),
     gen_SCBM_function31(P,A,C,0),
     fail.
