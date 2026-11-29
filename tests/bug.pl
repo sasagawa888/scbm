@@ -1,7 +1,10 @@
 :- use_module(stdlib).
 
-repeat_for(0) :- !, fail.
-repeat_for(N).
-repeat_for(N) :-
-    M is N - 1,
-    repeat_for(M).
+unionset(A,U) :-
+    union1(A,Flat),
+    sort(Flat,U).
+
+union1([], []).
+union1([Set|Sets], Result) :-
+    append(Set, Rest, Result),
+    union1(Sets, Rest).

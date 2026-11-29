@@ -7,7 +7,7 @@ eqset(A,B) :-
     A=B.
 
 %Axiom of Empty Set
-%emptyset([]).
+emptyset([]).
 
 %Axiom of Pairing
 pairset(A,B,P) :-
