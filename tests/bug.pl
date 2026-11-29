@@ -13,6 +13,5 @@ emptyset([]).
 
 test(X) :-
     append([1,2], R, X),
-    write(R), nl,
-    emptyset(R),
-    write(R), nl.
+    write(R),
+    emptyset(R).

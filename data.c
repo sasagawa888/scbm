@@ -2253,13 +2253,17 @@ int unify_nil(int x, int th)
 
     /* Handle an ordinary variable. */
     if (IS_ALPHA(x)) {
-        if (variant[x - cell_size][th] == UNBIND) {
-            variant[x - cell_size][th] = NIL;
-            push_stack(x, th);
-            return YES;
+        x1 = deref1(x, th);
+
+        if (IS_ALPHA(x1)) {
+            if (variant[x1 - cell_size][th] == UNBIND) {
+                variant[x1 - cell_size][th] = NIL;
+                push_stack(x1, th);
+                return YES;
+            }
         }
 
-        return deref1(x, th) == NIL ? YES : NO;
+        return x1 == NIL ? YES : NO;
     }
 
     /* An anonymous variable matches any term. */
@@ -2281,8 +2285,6 @@ int unify_nil(int x, int th)
     /* Direct comparison with NIL. */
     return x == NIL ? YES : NO;
 }
-
-
 
 /* Undo variable bindings down to local stack position x. */
 void unbind(int x, int th)
