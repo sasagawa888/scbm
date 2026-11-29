@@ -109,177 +109,105 @@ int b_n_filename(int arglist, int rest, int th)
     return (NO);
 }
 
-//convert atom for C language function name
+// Convert atom for C language function name
 int b_n_atom_convert(int arglist, int rest, int th)
 {
-    int n, arg1, arg2, pos1;
-    char str1[ATOMSIZE], str2[ATOMSIZE], str3[ATOMSIZE], str4[ATOMSIZE];
-    //   str1=input   str2=unicode-buffer str3=usc4-buffer str4 = output-string 
+    int n, arg1, arg2, pos1, len;
+    size_t used, size, input_len;
+    const char *src, *s;
+    char str2[8], str3[32], str4[ATOMSIZE];
+
     n = length(arglist);
-    if (n == 2) {
-	arg1 = deref(car(arglist), th);
-	arg2 = deref(cadr(arglist), th);
+    if (n != 2)
+        return NO;
 
-	strcpy(str1, GET_NAME(arg1));
-	pos1 = 0;
-	memset(str4, NUL, ATOMSIZE);
+    arg1 = deref(car(arglist), th);
+    arg2 = deref(cadr(arglist), th);
 
-	while (str1[pos1] != NUL) {
-	    if (str1[pos1] == ':') {
-		str2[0] = '_';
-		str2[1] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '&') {
-		str2[0] = 'a';
-		str2[1] = 'n';
-		str2[2] = 'd';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '?') {
-		str2[0] = 'm';
-		str2[1] = 'a';
-		str2[2] = 'g';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '+') {
-		str2[0] = 'p';
-		str2[1] = 'l';
-		str2[2] = 's';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '-') {
-		str2[0] = 'm';
-		str2[1] = 'n';
-		str2[2] = 's';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '*') {
-		str2[0] = 'a';
-		str2[1] = 's';
-		str2[2] = 't';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '/') {
-		str2[0] = 'd';
-		str2[1] = 'i';
-		str2[2] = 'v';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '>') {
-		str2[0] = 'r';
-		str2[1] = 'i';
-		str2[2] = 'g';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '<') {
-		str2[0] = 'l';
-		str2[1] = 'e';
-		str2[2] = 'f';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '#') {
-		str2[0] = 's';
-		str2[1] = 'h';
-		str2[2] = 'a';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '.') {
-		str2[0] = 'c';
-		str2[1] = 'o';
-		str2[2] = 'l';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '=') {
-		str2[0] = 'e';
-		str2[1] = 'q';
-		str2[2] = 'u';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '\\') {
-		str2[0] = 'n';
-		str2[1] = 'o';
-		str2[2] = 't';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '$') {
-		str2[0] = 'd';
-		str2[1] = 'o';
-		str2[2] = 'l';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (str1[pos1] == '!') {
-		str2[0] = 'e';
-		str2[1] = 'x';
-		str2[2] = 'c';
-		str2[3] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (isUni1(str1[pos1])) {
-		str2[0] = str1[pos1];
-		str2[1] = NUL;
-		strcat(str4, str2);
-		pos1++;
-	    } else if (isUni2(str1[pos1])) {
-		str2[0] = str1[pos1++];
-		str2[1] = str1[pos1++];
-		str2[2] = NUL;
-		sprintf(str3, "u%d", utf8_to_ucs4(str2));
-		strcat(str4, str3);
-	    } else if (isUni3(str1[pos1])) {
-		str2[0] = str1[pos1++];
-		str2[1] = str1[pos1++];
-		str2[2] = str1[pos1++];
-		str2[3] = NUL;
-		sprintf(str3, "u%d", utf8_to_ucs4(str2));
-		strcat(str4, str3);
-	    } else if (isUni4(str1[pos1])) {
-		str2[0] = str1[pos1++];
-		str2[1] = str1[pos1++];
-		str2[2] = str1[pos1++];
-		str2[3] = str1[pos1++];
-		str2[4] = NUL;
-		sprintf(str3, "u%d", utf8_to_ucs4(str2));
-		strcat(str4, str3);
-	    } else if (isUni5(str1[pos1])) {
-		str2[0] = str1[pos1++];
-		str2[1] = str1[pos1++];
-		str2[2] = str1[pos1++];
-		str2[3] = str1[pos1++];
-		str2[4] = str1[pos1++];
-		str2[5] = NUL;
-		sprintf(str3, "u%d", utf8_to_ucs4(str2));
-		strcat(str4, str3);
-	    } else if (isUni6(str1[pos1])) {
-		str2[0] = str1[pos1++];
-		str2[1] = str1[pos1++];
-		str2[2] = str1[pos1++];
-		str2[3] = str1[pos1++];
-		str2[4] = str1[pos1++];
-		str2[5] = str1[pos1++];
-		str2[6] = NUL;
-		sprintf(str3, "u%d", utf8_to_ucs4(str2));
-		strcat(str4, str3);
-	    }
-	}
-	unify(arg2, makeconst(str4), th);
-	return (prove_all(rest, sp[th], th));
+    if (!atomp(arg1))
+        return NO;
+
+    src = GET_NAME(arg1);
+    if (src == NULL)
+        return NO;
+
+    input_len = strlen(src);
+    pos1 = 0;
+    used = 0;
+    str4[0] = NUL;
+
+    while (src[pos1] != NUL) {
+        s = NULL;
+
+        switch (src[pos1]) {
+        case ':':  s = "_";   break;
+        case '&':  s = "and"; break;
+        case '?':  s = "mag"; break;
+        case '+':  s = "pls"; break;
+        case '-':  s = "mns"; break;
+        case '*':  s = "ast"; break;
+        case '/':  s = "div"; break;
+        case '>':  s = "rig"; break;
+        case '<':  s = "lef"; break;
+        case '#':  s = "sha"; break;
+        case '.':  s = "col"; break;
+        case '=':  s = "equ"; break;
+        case '\\': s = "not"; break;
+        case '$':  s = "dol"; break;
+        case '!':  s = "exc"; break;
+        }
+
+        if (s != NULL) {
+            pos1++;
+        } else if (isUni1(src[pos1])) {
+            str2[0] = src[pos1++];
+            str2[1] = NUL;
+            s = str2;
+        } else {
+            if (isUni2(src[pos1]))
+                len = 2;
+            else if (isUni3(src[pos1]))
+                len = 3;
+            else if (isUni4(src[pos1]))
+                len = 4;
+            else if (isUni5(src[pos1]))
+                len = 5;
+            else if (isUni6(src[pos1]))
+                len = 6;
+            else
+                return NO;
+
+            if ((size_t)pos1 + len > input_len)
+                return NO;
+
+            memcpy(str2, src + pos1, len);
+            str2[len] = NUL;
+            pos1 += len;
+
+            snprintf(str3, sizeof(str3),
+                     "u%d", utf8_to_ucs4(str2));
+            s = str3;
+        }
+
+        size = strlen(s);
+
+        if (size >= sizeof(str4) - used) {
+            fprintf(stderr,
+                    "n_atom_convert: buffer overflow\n");
+            return NO;
+        }
+
+        memcpy(str4 + used, s, size);
+        used += size;
+        str4[used] = NUL;
     }
-    return (NO);
+
+    if (unify(arg2, makeconst(str4), th) != YES)
+        return NO;
+
+    return prove_all(rest, sp[th], th);
 }
+
 
 int b_n_arity_count(int arglist, int rest, int th)
 {

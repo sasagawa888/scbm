@@ -520,7 +520,7 @@ gen_SCBM_function :-
     write('void *next;'),nl,
     write('int arg1,arg2,arg3,arg4,arg5,aeg6,arg7,arg8,arg9,arg10,subr_number,front,back,i,callpred,callprop'),
     gen_all_variable,write(';'),nl,
-    write('int body[10][THREADSIZE], body1[10][THREADSIZE];'),nl,
+    write('int body[50][THREADSIZE], body1[50][THREADSIZE];'),nl,
     write('pc[th] = 0; lp[th] = 0; op[th] = 0;'),nl,
     write('if(!call_flag[th]) proof[th] = 0;'),nl,
     gen_pred_switch,
