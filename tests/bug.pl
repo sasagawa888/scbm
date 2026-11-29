@@ -1,17 +1,16 @@
 :- use_module(stdlib).
 
-unionset(A,U) :-
-    union1(A,Flat),
-    sort(Flat,U).
 
-union1([], []).
-union1([Set|Sets], Result) :-
-    append(Set, Rest, Result),
-    union1(Sets, Rest).
 
-emptyset([]).
+test1(A) :-
+    between(1,9,A),
+    3 =:= A.
 
-test(X) :-
-    append([1,2], R, X),
-    write(R),
-    emptyset(R).
+test2(A) :-
+    between(1,9,A),
+    5 =:= A+2.
+
+test3(A,B) :-
+    between(1,9,A),
+    between(1,9,B),
+    5 =:= A+B.
