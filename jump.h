@@ -607,7 +607,7 @@ enum {
     DATA_SIZE = 64, 
     SP_SCBM, CHOICE_SCBM, WP_SCBM, AC_SCBM,
     ARGLIST_SCBM, LABEL_SCBM, PROP_SCBM, FIRST_SCBM,
-    LP_SCBM, OP_SCBM,
+    LP_SCBM, OP_SCBM, ANCHOR_SCBM,
     SCBM_ELT_SIZE,
 };
 
@@ -694,6 +694,15 @@ static inline int Sfirst(int x, int th)
     else 
         return(0);
 }
+
+static inline int Sanchor(int x, int th)
+{
+    if(proof_obj[Sentity(x,th)][ANCHOR_SCBM][th] != NIL)
+        return(1);
+    else 
+        return(0);
+}
+
 
 
 static inline int Sget_first(int x, int th)
