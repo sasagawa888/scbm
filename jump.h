@@ -695,6 +695,14 @@ static inline int Sfirst(int x, int th)
         return(0);
 }
 
+
+
+static inline int Sget_first(int x, int th)
+{
+    return(proof_obj[Sentity(x,th)][FIRST_SCBM][th]);
+}
+
+
 static inline int Sanchor(int x, int th)
 {
     if(proof_obj[Sget_first(x,th)][ANCHOR_SCBM][th] != NIL)
@@ -703,12 +711,6 @@ static inline int Sanchor(int x, int th)
         return(0);
 }
 
-
-
-static inline int Sget_first(int x, int th)
-{
-    return(proof_obj[Sentity(x,th)][FIRST_SCBM][th]);
-}
 
 
 static inline int Snondet(int x, int th)
