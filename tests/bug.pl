@@ -1,16 +1,23 @@
 :- use_module(stdlib).
 
+test1 :-
+    select(A,[1,2,3,4],R1),
+    select(B,R1,R2),
+    select(C,R2,X),
+    write([A,B,C]),nl,
+    fail.
+test1.
 
+test3 :-
+    select(A,[1,2,3],R),
+    select(B,R,S),
+    write([A,B,R,S]),nl,
+    fail.
+test3.
 
-test1(A) :-
-    between(1,9,A),
-    3 =:= A.
-
-test2(A) :-
-    between(1,9,A),
-    5 =:= A+2.
-
-test3(A,B) :-
-    between(1,9,A),
-    between(1,9,B),
-    5 =:= A+B.
+test5 :-
+    select(A,[1,2,3],R),
+    member(B,R),
+    write([A,B,R]),nl,
+    fail.
+test5.
