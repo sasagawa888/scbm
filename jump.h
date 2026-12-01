@@ -697,7 +697,7 @@ static inline int Sfirst(int x, int th)
 
 static inline int Sanchor(int x, int th)
 {
-    if(proof_obj[Sentity(x,th)][ANCHOR_SCBM][th] != NIL)
+    if(proof_obj[Sget_first(x,th)][ANCHOR_SCBM][th] != NIL)
         return(1);
     else 
         return(0);
@@ -708,11 +708,6 @@ static inline int Sanchor(int x, int th)
 static inline int Sget_first(int x, int th)
 {
     return(proof_obj[Sentity(x,th)][FIRST_SCBM][th]);
-}
-
-static inline int Sset_anchor(int x, int th)
-{
-    proof_obj[Sentity(x,th)][ANCHOR_SCBM][th] = 1;
 }
 
 
@@ -852,9 +847,11 @@ static inline int Smake_nondet(void* x, int n, int th)
 
     proof_obj[op[th]][OP_SCBM][th] = op[th];
 
-    if(n == 0)
+    proof_obj[op[th]][ANCHOR_SCBM][th] = NIL;
+    if(n == 0){
         proof_obj[op[th]][FIRST_SCBM][th] = pc[th];
-    else if(call_flag[th])
+        proof_obj[op[th]][ANCHOR_SCBM][th] = 1;
+    } else if(call_flag[th])
         proof_obj[op[th]][FIRST_SCBM][th] = 
             proof_obj[blist[pc[th]][th].entity][FIRST_SCBM][th];
     else 
