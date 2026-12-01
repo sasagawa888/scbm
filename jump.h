@@ -705,7 +705,7 @@ static inline int Sget_first(int x, int th)
 
 static inline int Sanchor(int x, int th)
 {
-    if(proof_obj[Sget_first(x,th)][ANCHOR_SCBM][th] != NIL)
+    if(Sfirst(x,th) && proof_obj[Sget_first(x,th)][ANCHOR_SCBM][th] != NIL)
         return(1);
     else 
         return(0);
