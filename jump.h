@@ -804,7 +804,14 @@ static inline int Sbacktrack2(int x, int th)
 {
     int front,first;
 
-    if(!Sfirst(x,th)){
+    if(Sfirst(x,th)){
+        lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
+        op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
+        front = Sfront(x,th);
+        first = Sget_first(x,th);
+        Sconc(front,first,th);
+        return(first);
+    } else {
         x = Sfront(x,th);
         while(x != NIL){
             if(Snondet(x,th))
@@ -821,13 +828,6 @@ static inline int Sbacktrack2(int x, int th)
             x = Sfront(x,th);
         }
     return(x);
-    } else {
-        lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
-        op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
-        front = Sfront(x,th);
-        first = Sget_first(x,th);
-        Sconc(front,first,th);
-        return(first);
     }
 }
 
@@ -842,14 +842,16 @@ static inline int Smake_nondet(void* x, int n, int th)
     proof_obj[op[th]][CHOICE_SCBM][th] = 0;
     proof_obj[op[th]][PROP_SCBM][th] = NONDET;
 
-    if(n == -1)
+    proof_obj[op[th]][ANCHOR_SCBM][th] = NIL;
+    if(n == -1){
         proof_obj[op[th]][LP_SCBM][th] = lp[th];
-    else 
+        proof_obj[op[th]][ANCHOR_SCBM][th] = 1;
+    } else 
         proof_obj[op[th]][LP_SCBM][th] = lp[th] + n;
 
     proof_obj[op[th]][OP_SCBM][th] = op[th];
 
-    proof_obj[op[th]][ANCHOR_SCBM][th] = NIL;
+    
     if(n == 0){
         proof_obj[op[th]][FIRST_SCBM][th] = pc[th];
         proof_obj[op[th]][ANCHOR_SCBM][th] = 1;
