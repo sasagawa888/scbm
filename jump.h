@@ -689,8 +689,9 @@ static inline int Sentity(int x, int th)
 
 
 static inline int Sfirst(int x, int th)
-{
-    if(proof_obj[Sentity(x,th)][FIRST_SCBM][th] != NIL)
+{   
+    int y;
+    if((y=proof_obj[Sentity(x,th)][FIRST_SCBM][th]) != NIL && y != -1)
         return(1);
     else 
         return(0);
@@ -788,7 +789,7 @@ static inline int Sbacktrack1(int x, int th)
     }
 
     while(x != NIL){
-        if(Sanchor(x,th)){
+        if(Sanchor(x,th) && !Sroot(x,th)){
             lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
             op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
             front = Sfront(x,th);
@@ -818,8 +819,8 @@ static inline int Sbacktrack1(int x, int th)
 static inline int Sbacktrack2(int x, int th)
 {
     int front,first;
-
-    if(Sanchor(x,th)){
+    
+    if(Sanchor(x,th) && !Sroot(x,th)){
         lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
         op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
         front = Sfront(x,th);
@@ -834,7 +835,7 @@ static inline int Sbacktrack2(int x, int th)
     } else {
         x = Sfront(x,th);
         while(x != NIL){
-            if(Sanchor(x,th)){
+            if(Sanchor(x,th) && Sroot(x,th)){
                 lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
                 op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
                 front = Sfront(x,th);
@@ -842,6 +843,7 @@ static inline int Sbacktrack2(int x, int th)
                 Sconc(front,first,th);
                 return(first);
             }
+            
             if(Snondet(x,th))
                 return(x);
             if(Sfirst(x,th)){
@@ -868,23 +870,21 @@ static inline int Smake_nondet(void* x, int n, int th)
     proof_obj[op[th]][CHOICE_SCBM][th] = 0;
     proof_obj[op[th]][PROP_SCBM][th] = NONDET;
 
-    if(n == -1){
-        proof_obj[op[th]][LP_SCBM][th] = lp[th];
-        proof_obj[op[th]][FIRST_SCBM][th] = ROOT;
-    } else 
+    if(call_flag[th]){
+        proof_obj[op[th]][FIRST_SCBM][th] = 
+            proof_obj[blist[pc[th]][th].entity][FIRST_SCBM][th];
         proof_obj[op[th]][LP_SCBM][th] = lp[th] + n;
+    } else if(n == -1){
+        proof_obj[op[th]][FIRST_SCBM][th] = ROOT;
+    } else if(n == 0){
+        proof_obj[op[th]][FIRST_SCBM][th] = pc[th];
+        proof_obj[op[th]][LP_SCBM][th] = lp[th] + n;
+    } else {
+        proof_obj[op[th]][FIRST_SCBM][th] = NIL;
+    }
 
     proof_obj[op[th]][OP_SCBM][th] = op[th];
 
-    
-    if(n == 0)
-        proof_obj[op[th]][FIRST_SCBM][th] = pc[th];
-    else if(call_flag[th])
-        proof_obj[op[th]][FIRST_SCBM][th] = 
-            proof_obj[blist[pc[th]][th].entity][FIRST_SCBM][th];
-    else 
-        proof_obj[op[th]][FIRST_SCBM][th] = NIL;
-    
     return(op[th]);
 }
 
