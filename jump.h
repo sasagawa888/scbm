@@ -622,7 +622,6 @@ typedef struct bidirectional {
 
 #define LISTSIZE 50000
 #define OBJSIZE 50000
-#define ROOT    -1
 #define BUILTIN 0
 #define NONDET  1
 #define DET 2
@@ -690,16 +689,7 @@ static inline int Sentity(int x, int th)
 
 static inline int Sfirst(int x, int th)
 {   
-    int y;
-    if((y=proof_obj[Sentity(x,th)][FIRST_SCBM][th]) != NIL && y != -1)
-        return(1);
-    else 
-        return(0);
-}
-
-static inline int Sroot(int x, int th)
-{
-    if(proof_obj[Sentity(x,th)][FIRST_SCBM][th] == ROOT)
+    if(proof_obj[Sentity(x,th)][FIRST_SCBM][th] != NIL)
         return(1);
     else 
         return(0);
@@ -709,17 +699,6 @@ static inline int Sroot(int x, int th)
 static inline int Sget_first(int x, int th)
 {
     return(proof_obj[Sentity(x,th)][FIRST_SCBM][th]);
-}
-
-
-static inline int Sanchor(int x, int th)
-{
-    if(Sroot(x,th))
-        return(1);
-    else if(Sfirst(x,th))
-        return(Sanchor(Sget_first(x,th),th));
-    else 
-        return(0);
 }
 
 
@@ -860,7 +839,7 @@ static inline int Smake_nondet(void* x, int n, int th)
             proof_obj[blist[pc[th]][th].entity][FIRST_SCBM][th];
         proof_obj[op[th]][LP_SCBM][th] = lp[th] + n;
     } else if(n == -1){
-        proof_obj[op[th]][FIRST_SCBM][th] = ROOT;
+        proof_obj[op[th]][FIRST_SCBM][th] = NIL;
     } else if(n == 0){
         proof_obj[op[th]][FIRST_SCBM][th] = pc[th];
         proof_obj[op[th]][LP_SCBM][th] = lp[th] + n;
