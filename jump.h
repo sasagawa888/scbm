@@ -790,12 +790,19 @@ static inline int Sbacktrack1(int x, int th)
     }
 
     while(x != NIL){
+        if(Sanchor(x,th)){
+            lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
+            op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
+            front = Sfront(x,th);
+            first = Sget_first(x,th);
+            Sconc(front,first,th);
+            return(first);
+        }
+ 
         if(Snondet(x,th))
             return(x);
 
         if(Sfirst(x,th)){
-            //lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
-            //op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
             front = Sfront(x,th);
             first = Sget_first(x,th);
             Sconc(front,first,th);
@@ -814,9 +821,14 @@ static inline int Sbacktrack2(int x, int th)
 {
     int front,first;
 
-    if(Sfirst(x,th)){
-        //lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
-        //op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
+    if(Sanchor(x,th)){
+        lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
+        op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
+        front = Sfront(x,th);
+        first = Sget_first(x,th);
+        Sconc(front,first,th);
+        return(first);
+    } else if(Sfirst(x,th)){
         front = Sfront(x,th);
         first = Sget_first(x,th);
         Sconc(front,first,th);
@@ -824,11 +836,17 @@ static inline int Sbacktrack2(int x, int th)
     } else {
         x = Sfront(x,th);
         while(x != NIL){
+            if(Sanchor(x,th)){
+                lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
+                op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
+                front = Sfront(x,th);
+                first = Sget_first(x,th);
+                Sconc(front,first,th);
+                return(first);
+            }
             if(Snondet(x,th))
                 return(x);
             if(Sfirst(x,th)){
-                //lp[th] = proof_obj[blist[x][th].entity][LP_SCBM][th];
-                //op[th] = proof_obj[blist[x][th].entity][OP_SCBM][th];
                 front = Sfront(x,th);
                 first = Sget_first(x,th);
                 Sconc(front,first,th);
