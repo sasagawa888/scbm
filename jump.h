@@ -607,7 +607,7 @@ enum {
     DATA_SIZE = 64, 
     SP_SCBM, CHOICE_SCBM, WP_SCBM, AC_SCBM,
     ARGLIST_SCBM, LABEL_SCBM, PROP_SCBM, FIRST_SCBM,
-    LP_SCBM, OP_SCBM, ANCHOR_SCBM,
+    LP_SCBM, OP_SCBM, 
     SCBM_ELT_SIZE,
 };
 
@@ -622,6 +622,7 @@ typedef struct bidirectional {
 
 #define LISTSIZE 50000
 #define OBJSIZE 50000
+#define ROOT    -1
 #define BUILTIN 0
 #define NONDET  1
 #define DET 2
@@ -695,6 +696,13 @@ static inline int Sfirst(int x, int th)
         return(0);
 }
 
+static inline int Sroot(int x, int th)
+{
+    if(proof_obj[Sentity(x,th)][FIRST_SCBM][th] == ROOT)
+        return(1);
+    else 
+        return(0);
+}
 
 
 static inline int Sget_first(int x, int th)
@@ -705,8 +713,10 @@ static inline int Sget_first(int x, int th)
 
 static inline int Sanchor(int x, int th)
 {
-    if(Sfirst(x,th) && proof_obj[Sget_first(x,th)][ANCHOR_SCBM][th] != NIL)
+    if(Sroot(x,th))
         return(1);
+    else if(Sfirst(x,th))
+        return(Sanchor(Sget_first(x,th),th));
     else 
         return(0);
 }
@@ -842,20 +852,18 @@ static inline int Smake_nondet(void* x, int n, int th)
     proof_obj[op[th]][CHOICE_SCBM][th] = 0;
     proof_obj[op[th]][PROP_SCBM][th] = NONDET;
 
-    proof_obj[op[th]][ANCHOR_SCBM][th] = NIL;
     if(n == -1){
         proof_obj[op[th]][LP_SCBM][th] = lp[th];
-        proof_obj[op[th]][ANCHOR_SCBM][th] = 1;
+        proof_obj[op[th]][FIRST_SCBM][th] = ROOT;
     } else 
         proof_obj[op[th]][LP_SCBM][th] = lp[th] + n;
 
     proof_obj[op[th]][OP_SCBM][th] = op[th];
 
     
-    if(n == 0){
+    if(n == 0)
         proof_obj[op[th]][FIRST_SCBM][th] = pc[th];
-        proof_obj[op[th]][ANCHOR_SCBM][th] = 1;
-    } else if(call_flag[th])
+    else if(call_flag[th])
         proof_obj[op[th]][FIRST_SCBM][th] = 
             proof_obj[blist[pc[th]][th].entity][FIRST_SCBM][th];
     else 
@@ -877,8 +885,10 @@ static inline int Smake_det(void* x, int n, int th)
         proof_obj[op[th]][FIRST_SCBM][th] = pc[th];
     else 
         proof_obj[op[th]][FIRST_SCBM][th] = NIL;
+    
+    proof_obj[op[th]][LP_SCBM][th] = lp[th] + n;
+    proof_obj[op[th]][OP_SCBM][th] = op[th];
 
-    proof_obj[op[th]][ANCHOR_SCBM][th] = NIL;
     
     return(op[th]);
 }
