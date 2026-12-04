@@ -995,10 +995,8 @@ gen_disj_body(end_of_body,A,M,N,H,P,V,D) :-
     D1 is D-1,
     write('for(i='),write(D1),write(';i>=0;i--)'),
     write('back = Scons(body1[i][th],back,th);'),nl,
-    %write('Sdump(th);'),
     write('Sconc(front,back,th);'),nl,
     write('pc[th] = back;'),nl,
-    %write('printf("generate ");Sdump(th);'),
     write('goto loop;'),nl.
 
 % nondet predicate
@@ -1017,7 +1015,6 @@ gen_disj_body((X,Y),A,M,N,H,P,V,D) :-
     gen_unpack_pointer(V,0),
     write('clause = Sget_choice(th);'),nl,
     write('arglist = Sget_arg(th);'),nl,
-    %write('Jdebug(th);'),
     write('goto '),gen_goto([Pred,Arity]),nl,
     gen_disj_body(Y,A,M,N,H,P,V,D1).
 
@@ -1086,7 +1083,6 @@ gen_disj_body((X,Y),A,M,N,H,P,V,D) :-
     n_findatom(Pred,builtin,Num),
     write('subr_number = '),write(Num),write(';'),nl,
     write('if(Jcallsubr(subr_number,Jderef(arglist,th),NIL,th) == YES){'),nl,
-    %write('Jdebug(th);'),
     write('goto success;}'),nl,
     write('else goto failse;'),nl,
     gen_disj_body(Y,A,M,N,H,P,V,D1).
