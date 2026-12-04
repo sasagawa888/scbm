@@ -740,17 +740,16 @@ gen_nondet_body1(end_of_body,A,M,N,H,P,V,T) :-
     write('back = Sback(pc[th],th);'),nl,
     N1 is N-1,
     write('for(i='),write(N1),write(';i>=0;i--){'),
+    write('if(Sprotect(pc[th],th)) Sset_protect(body[i][th],th);'),nl,
     write('back = Scons(body[i][th],back,th);}'),nl,
-    %write('Sdump(th);'),
     write('Sconc(front,back,th);'),nl,
     write('pc[th] = back;'),nl,
-    %write('printf("generate ");Sdump(th);'),
     write('goto loop;'),nl.
 
 % disjunction
 gen_nondet_body1((X;Y),A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N,join]),
-    gen_nondet_obj(P,A,M,N),
+    gen_nondet_obj(P,A,M,N,T),
     gen_pack_pointer(V,0),
     N1 is N+1,
     write('goto '),gen_goto([P,A,M,N1,join]),
@@ -778,17 +777,17 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     (type(Pred,Arity,nondet);type(Pred,Arity,halt)),
     gen_label([P,A,M,N,join]),
     gen_nondet_body_argument(Args,V),
-    gen_nondet_obj(P,A,M,N),
+    gen_nondet_obj(P,A,M,N,T),
     gen_pack_pointer(V,0),
     N1 is N+1,
+    T1 is T+1,
     write('goto '),gen_goto([P,A,M,N1,join]),
     gen_label([P,A,M,N]),
     gen_unpack_pointer(V,0),
     write('clause = Sget_choice(th);'),nl,
     write('arglist = Sget_arg(th);'),nl,
-    %write('Jdebug(th);'),
     write('goto '),gen_goto([Pred,Arity]),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T1).
 
 % fail
 gen_nondet_body1((fail,Y),A,M,N,H,P,V,T) :-
@@ -943,12 +942,16 @@ gen_nondet_call(P,A) :-
     write('Ssave_arg(arglist,th);'),nl,
     write('return(i);'),nl.
 
-gen_nondet_obj(P,A,M,N) :-
+gen_nondet_obj(P,A,M,N,T) :-
     n_atom_convert(P,P1),
     write('body['),write(N),write('][th] = Smake_nondet(&&'),
     write(P1),write('_'),write(A),write('_'),write(M),write('_'),write(N),
     write(','),write(N),write(',th);'),nl,
-    write('Ssave_arg(arglist,th);'),nl.
+    write('Ssave_arg(arglist,th);'),nl,
+    n_ifthenelse(T>0,gen_set_protect(N),true).
+
+gen_set_protect(N) :-
+    write('Sset_protect(body['),write(N),write(('][th],th);')),nl.
 
 
 gen_det_obj(P,A,M,N) :-

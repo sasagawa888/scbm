@@ -711,11 +711,11 @@ static inline int Sget_first(int x, int th)
     return(proof_obj[Sentity(x,th)][FIRST_SCBM][th]);
 }
 
-
 static inline void Sset_protect(int x, int th)
 {
-    proof_obj[Sentity(x,th)][PROTECT_SCBM][th] = PROTECT;
+    proof_obj[x][PROTECT_SCBM][th] = PROTECT;
 }
+
 
 
 static inline int Snondet(int x, int th)
