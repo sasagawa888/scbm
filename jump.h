@@ -607,7 +607,7 @@ enum {
     DATA_SIZE = 64, 
     SP_SCBM, CHOICE_SCBM, WP_SCBM, AC_SCBM,
     ARGLIST_SCBM, LABEL_SCBM, PROP_SCBM, FIRST_SCBM,
-    LP_SCBM, OP_SCBM, 
+    LP_SCBM, OP_SCBM, PROTECT_SCBM,
     SCBM_ELT_SIZE,
 };
 
@@ -627,6 +627,8 @@ typedef struct bidirectional {
 #define DET 2
 #define TAIL 3
 #define DYN 4
+#define PROTECT 11
+
 static bidirectional blist[LISTSIZE][THREADSIZE];
 static int proof_obj[OBJSIZE][SCBM_ELT_SIZE][THREADSIZE];
 static void* proof_goto[OBJSIZE][THREADSIZE];
@@ -690,6 +692,14 @@ static inline int Sentity(int x, int th)
 static inline int Sfirst(int x, int th)
 {   
     if(proof_obj[Sentity(x,th)][FIRST_SCBM][th] != NIL)
+        return(1);
+    else 
+        return(0);
+}
+
+static inline int Sprotected(int x, int th)
+{   
+    if(proof_obj[Sentity(x,th)][PROTECT_SCBM][th] == PROTECT)
         return(1);
     else 
         return(0);
@@ -833,6 +843,7 @@ static inline int Smake_nondet(void* x, int n, int th)
     proof_goto[op[th]][th] = x;
     proof_obj[op[th]][CHOICE_SCBM][th] = 0;
     proof_obj[op[th]][PROP_SCBM][th] = NONDET;
+    proof_obj[op[th]][PROTECT_SCBM][th] = NIL;
 
     if(call_flag[th]){
         proof_obj[op[th]][FIRST_SCBM][th] = 
@@ -861,6 +872,8 @@ static inline int Smake_det(void* x, int n, int th)
     op[th]++;
     proof_goto[op[th]][th] = x;
     proof_obj[op[th]][PROP_SCBM][th] = DET;
+    proof_obj[op[th]][PROTECT_SCBM][th] = NIL;
+
     if(n == 0)
         proof_obj[op[th]][FIRST_SCBM][th] = pc[th];
     else 
