@@ -730,17 +730,17 @@ recursive_body(X,H) :-
     functor(X,P,A),
     functor(H,P,A).
 
-% X=body A=arity Mth clause H=Head P=predname V=variant T=Type of before
+% X=body A=arity Mth clause H=Head P=predname V=variant T=count nondet of before
 gen_nondet_body(X,A,M,H,P,V) :-
-    gen_nondet_body1(X,A,M,0,H,P,V).
+    gen_nondet_body1(X,A,M,0,H,P,V,0).
 
-gen_nondet_body1(end_of_body,A,M,N,H,P,V) :-
+gen_nondet_body1(end_of_body,A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N,join]),
     write('front = Sfront(pc[th],th);'),nl,
     write('back = Sback(pc[th],th);'),nl,
     N1 is N-1,
-    write('for(i='),write(N1),write(';i>=0;i--)'),
-    write('back = Scons(body[i][th],back,th);'),nl,
+    write('for(i='),write(N1),write(';i>=0;i--){'),
+    write('back = Scons(body[i][th],back,th);}'),nl,
     %write('Sdump(th);'),
     write('Sconc(front,back,th);'),nl,
     write('pc[th] = back;'),nl,
@@ -748,7 +748,7 @@ gen_nondet_body1(end_of_body,A,M,N,H,P,V) :-
     write('goto loop;'),nl.
 
 % disjunction
-gen_nondet_body1((X;Y),A,M,N,H,P,V) :-
+gen_nondet_body1((X;Y),A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N,join]),
     gen_nondet_obj(P,A,M,N),
     gen_pack_pointer(V,0),
@@ -767,11 +767,11 @@ gen_nondet_body1((X;Y),A,M,N,H,P,V) :-
     gen_disj_body(Y,A,M,N2,H,P,V,0),
     write('default: goto allfail;'),nl,
     write('}'),nl,
-    gen_nondet_body1(end_of_body,A,M,N1,H,P,V).
+    gen_nondet_body1(end_of_body,A,M,N1,H,P,V,T).
 
 
 % nondet predicate
-gen_nondet_body1((X,Y),A,M,N,H,P,V) :-
+gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     n_property(X,predicate),
     X =.. [Pred|Args],
     functor(X,_,Arity),
@@ -788,20 +788,20 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V) :-
     write('arglist = Sget_arg(th);'),nl,
     %write('Jdebug(th);'),
     write('goto '),gen_goto([Pred,Arity]),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
 
 % fail
-gen_nondet_body1((fail,Y),A,M,N,H,P,V) :-
+gen_nondet_body1((fail,Y),A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N,join]),
     gen_det_obj(P,A,M,N),
     N1 is N+1,
     write('goto '),gen_goto([P,A,M,N1,join]),
     gen_label([P,A,M,N]),
     write('goto failse;'),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
 
 % cut
-gen_nondet_body1((!,Y),A,M,N,H,P,V) :-
+gen_nondet_body1((!,Y),A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N,join]),
     gen_det_obj(P,A,M,N),
     N1 is N+1,
@@ -809,11 +809,11 @@ gen_nondet_body1((!,Y),A,M,N,H,P,V) :-
     gen_label([P,A,M,N]),
     gen_unpack_pointer(V,0),
     write('pc[th] = Scut(pc[th],th); goto loop;'),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
 
 
 % call 
-gen_nondet_body1((call(X),Y),A,M,N,H,P,V) :-
+gen_nondet_body1((call(X),Y),A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N,join]),
     gen_nondet_body_argument(X,V),
     gen_det_obj(P,A,M,N),
@@ -836,12 +836,12 @@ gen_nondet_body1((call(X),Y),A,M,N,H,P,V) :-
     write('if(Jcallsubr(Jget_pred(callpred),Jget_arg(callpred),NIL,th)==YES) goto success;'),nl,
     write('else goto failse;'),nl,
     write('}'),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
 
 
 
 % builtin
-gen_nondet_body1((X,Y),A,M,N,H,P,V) :-
+gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     n_property(X,builtin),
     X =.. [Pred|Args],
     gen_label([P,A,M,N,join]),
@@ -859,10 +859,10 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V) :-
     %write('Jdebug(th);'),
     write('goto success;}'),nl,
     write('else goto failse;'),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
 
 % det tail
-gen_nondet_body1((X,Y),A,M,N,H,P,V) :-
+gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     functor(X,Pred,Arity),
     (type(Pred,Arity,det);type(Pred,Arity,tail)),
     X =.. [Pred|Args],
@@ -880,11 +880,11 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V) :-
     write('if(Jcallsubr(subr_number,Jderef(arglist,th),NIL,th) == YES)'),nl,
     write('goto success;'),nl,
     write('else goto failse;'),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
 
 
-gen_nondet_body1(X,A,M,N,H,P,V) :-
-    gen_nondet_body1((X,end_of_body),A,M,N,H,P,V).
+gen_nondet_body1(X,A,M,N,H,P,V,T) :-
+    gen_nondet_body1((X,end_of_body),A,M,N,H,P,V,T).
 
 gen_label([P|Xs]) :-
     n_atom_convert(P,P1),
