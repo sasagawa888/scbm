@@ -1,5 +1,6 @@
 :- use_module(stdlib).
 
+
 test1 :-
     select(A,[1,2,3,4],R1),
     select(B,R1,R2),
