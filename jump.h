@@ -775,17 +775,6 @@ static inline int Sbacktrack1(int x, int th)
 {
     int front,first;
 
-    if(Sfirst(x,th) && !Snondet(x,th)){
-        if(!Sprotect(x,th)){
-            lp[th] = proof_obj[Sentity(x,th)][LP_SCBM][th];
-            op[th] = proof_obj[Sentity(x,th)][OP_SCBM][th];
-        }
-        front = Sfront(x,th);
-        first = Sget_first(x,th);
-        Sconc(front,first,th);
-        return(first);
-    }
-
     while(x != NIL){
         
         if(Snondet(x,th))

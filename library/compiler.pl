@@ -650,9 +650,7 @@ gen_SCBM_function4 :-
     write('success:'),nl,
     write('if(Sback(pc[th],th) == NIL){'),nl,
     write('if(Jprove_all(rest,Jget_sp(th),th) == YES) {Jset_proof(proof[th],th); return(YES);}'),nl,
-    %write('printf("success ");Sdump(th);'),
     write('pc[th] = Sbacktrack1(pc[th],th);'),nl,
-    %write('printf("backtrack ");Sdump(th);'),
     write('if (pc[th] == NIL) return(NO);'),nl,
     write('else goto loop;}'),nl,
     write('else{pc[th]=Sback(pc[th],th);goto loop;}'),nl,nl.
@@ -660,15 +658,12 @@ gen_SCBM_function4 :-
 
 gen_SCBM_function5 :-
     write('allfail:'),nl,
-    %write('printf("allfail ");Sdump(th);'),
     write('Sreset_choice(th);'),nl,
     write('pc[th] = Sbacktrack2(pc[th],th);'),nl,
     write('if(pc[th] == NIL) {Jset_proof(proof[th],th); return(NO);}'),nl,
     write('else goto loop;'),nl,
     write('failse:'),nl,
-    %write('printf("failse ");Sdump(th);'),
-    write('pc[th] = Sbacktrack2(pc[th],th);'),nl,
-    %write('printf("failse ");Sdump(th);'),
+    write('pc[th] = Sbacktrack1(pc[th],th);'),nl,
     write('if (pc[th] == NIL) {Jset_proof(proof[th],th); return(NO);}'),nl,
     write('else goto loop;'),nl.
    
