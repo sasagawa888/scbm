@@ -22,3 +22,8 @@ test5 :-
     write([A,B,R]),nl,
     fail.
 test5.
+
+test4(A,B,C) :-
+    select(A,[1,2,3,4,5,6,7,8,9],L1),
+    select(B,L1,L2),
+    select(C,L2,L3).
