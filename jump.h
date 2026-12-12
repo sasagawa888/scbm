@@ -980,4 +980,31 @@ static void Sdump(int th)
     }
 }
 
+static inline void Sdump_chain(int x, int th)
+{
+    int p;
 
+    // Move to the head.
+    p = x;
+    while(Sfront(p,th) != NIL)
+        p = Sfront(p,th);
+
+    printf("forward: ");
+    while(p != NIL){
+        printf("%d ", Sentity(p,th));
+        p = Sback(p,th);
+    }
+    printf("\n");
+
+    // Move to the end.
+    p = x;
+    while(Sback(p,th) != NIL)
+        p = Sback(p,th);
+
+    printf("reverse: ");
+    while(p != NIL){
+        printf("%d ", Sentity(p,th));
+        p = Sfront(p,th);
+    }
+    printf("\n");
+}
