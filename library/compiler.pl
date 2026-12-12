@@ -739,7 +739,7 @@ gen_nondet_body1(end_of_body,A,M,N,H,P,V,T) :-
     write('if(Sprotect(pc[th],th)) Sset_protect(body[i][th],th);'),nl,
     write('back = Scons(body[i][th],back,th);}'),nl,
     write('Sconc(front,back,th);'),nl,
-    write('pc[th] = back;'),nl,
+    write('pc[th] = back; Srepair(pc[th],th);'),nl,
     write('goto loop;'),nl.
 
 % disjunction
