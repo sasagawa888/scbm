@@ -807,3 +807,147 @@ The API depends on several conditions that should be stated explicitly in a form
 7. **Implementation-specific control transfer.** `proof_goto` contains C label addresses, requiring compiler support for labels as values and computed `goto`.
 
 This appendix specifies the API **visible in the supplied source**. It does not claim to define the internals of `Junbind`, `Jget_sp`, the object allocation conventions outside these functions, or any additional standalone garbage collector such as `Scollect_proof` unless their definitions are supplied. The explicit list/object reclamation behavior demonstrated here is the `lp`/`op` rewind performed during `FIRST` restoration.
+
+## PROTECT and REPAIR in SCBM
+
+SCBM represents the current proof sequence as a doubly linked list. During execution, a goal may be replaced by the goals in the body of a selected clause. During backtracking, the expanded sequence may be replaced by the original goal so that another alternative can be explored.
+
+This representation allows SCBM to implement success continuations, failure continuations, and backtracking through operations on the proof sequence itself. It also enables garbage collection of proof-sequence objects when they are no longer required.
+
+However, deeply nested nondeterministic execution introduces two distinct problems:
+
+1. Proof objects and list nodes required by an earlier backtracking point must not be reclaimed prematurely.
+2. Restoring the original proof objects does not necessarily restore the consistency of the doubly linked list.
+
+SCBM addresses these problems through two complementary mechanisms: `PROTECT` and `REPAIR`.
+
+### PROTECT: Preserving Objects for Subsequent Backtracking
+
+The proof-sequence garbage collector in SCBM reclaims storage by restoring allocation pointers when the corresponding objects are no longer needed. This is efficient when the lifetime of those objects follows the structure of the proof expansion.
+
+When several nondeterministic goals occur in the same clause, however, this assumption is not always valid. Consider the following example:
+
+```prolog
+example(X, Y) :-
+    select(X, [a, b, c], Rest),
+    member(Y, Rest).
+```
+
+After `member/2` has exhausted its alternatives, execution may backtrack to `select/3`. A subsequent solution of `select/3` requires the continuation containing `member/2` to be executed again.
+
+If objects belonging to that continuation have already been reclaimed or overwritten, the original proof sequence cannot be restored safely. This becomes especially important when nondeterministic predicates are recursively expanded.
+
+The compiler therefore identifies goals that require protection. In particular, a nondeterministic goal that follows an earlier nondeterministic goal in the same clause is marked with the `PROTECT` attribute. Protection is propagated to its descendants during proof expansion, including deterministic descendants where necessary.
+
+When a protected goal is restored, SCBM still performs the normal logical and structural restoration required by backtracking. However, the corresponding proof-sequence allocation pointers (`lp` and `op`) are not rolled back at that point. Reclamation is deferred until the enclosing proof expansion can safely be discarded.
+
+Thus, `PROTECT` does not prevent backtracking, nor does it permanently disable garbage collection. It prevents premature reclamation of proof-sequence storage while that storage may still be required by an enclosing nondeterministic computation.
+
+### REPAIR: Restoring the Integrity of the Proof Sequence
+
+Preserving the proof objects is necessary, but it is not sufficient.
+
+A proof-sequence node contains a reference to its proof object and two links:
+
+- `back`: the link to the next node in the forward execution direction.
+- `front`: the link to the previous node in the reverse direction.
+
+For two adjacent nodes `a` and `b`, the following invariant must hold:
+
+```text
+back(a)  = b
+front(b) = a
+```
+
+Under normal circumstances, operations such as `Scons()` and `Sconc()` maintain this invariant locally.
+
+When a clause has completely failed, its expanded proof sequence can be replaced by the original goal recorded through the `FIRST` mechanism. A local reconnection can be performed using an operation such as:
+
+```c
+front = Sfront(x, th);
+first = Sget_first(x, th);
+Sconc(front, first, th);
+```
+
+This reconnects the predecessor of the expanded segment to the original goal. It does not, however, reconstruct every reverse link within the restored continuation.
+
+In a deeply nested nondeterministic computation, the same continuation may have been reused during several successive expansions. Its reverse links may therefore refer to nodes belonging to a previous expansion, even though the original proof objects remain available and the forward chain has been restored.
+
+For example, consider the following schematic state:
+
+```text
+Forward chain (back links):
+
+    A --> B --> C --> D
+
+Reverse links after a partial restoration:
+
+    A <-- B <-- C     D --> X
+                       (stale front link)
+```
+
+Here, `X` is a node belonging to an earlier expansion. The forward chain is valid, but reverse traversal starting at `D` does not return through `C`. Backtracking can consequently follow the wrong proof sequence.
+
+The solution introduced in SCBM-Prolog v1.80 is `Srepair()`. The repair operation uses the restored forward chain as the authoritative representation of the proof sequence and reconstructs the corresponding `front` links.
+
+Conceptually, for each adjacent pair of nodes in the affected sequence:
+
+```text
+for each node a in the affected forward chain:
+    b = back(a)
+    if b is not NIL:
+        front(b) = a
+```
+
+The enclosing connection and sequence boundaries must also remain consistent. This pseudocode describes the principle of the repair operation rather than its exact C implementation.
+
+After repair, the sequence is once again a consistent doubly linked list:
+
+```text
+    A <--> B <--> C <--> D
+```
+
+`REPAIR` does not create new logical alternatives, change variable bindings, or select a different clause. Its purpose is purely structural: to restore the bidirectional connectivity required for subsequent execution and backtracking.
+
+### Selective Application of REPAIR
+
+It is unnecessary to reconstruct the reverse links after every proof-sequence restoration. Ordinary local reconnections are sufficient when no protected continuation has been reused in a way that can invalidate its reverse links.
+
+The design therefore restricts repair to the relevant scopes containing `PROTECT` goals. Since these scopes can be identified during compilation, a `REPAIR` marker on the corresponding `FIRST` element can be used to indicate that restoring this element requires structural repair.
+
+This allows the ordinary backtracking path to remain inexpensive while performing additional reconstruction where required by nested nondeterminism. The cost of repair is proportional to the length of the affected sequence traversed, rather than the total size of the proof-object storage.
+
+### Example: Nested Nondeterministic Goals
+
+A representative regression test is:
+
+```prolog
+test(X, Y, Z) :-
+    select(X, [1, 2, 3, 4], R1),
+    select(Y, R1, R2),
+    select(Z, R2, _).
+```
+
+The expected result is 24 ordered triples of distinct elements (`4 * 3 * 2`). When the last `select/3` exhausts its alternatives, execution backtracks to the second `select/3`, and eventually to the first.
+
+During this process, sections of the proof sequence are repeatedly expanded, restored, and reused. `PROTECT` preserves the storage necessary for these restorations, while `REPAIR` ensures that forward and reverse traversal describe the same sequence after restoration.
+
+The test can be used to check that all 24 solutions are generated without duplicates or omissions, that enumeration terminates normally, and that the doubly linked list remains consistent throughout execution.
+
+The combination of these mechanisms also enabled the three-by-three magic-square program, which uses multiple nested calls to `select/3`, to execute successfully in the compiled SCBM system. Regression measurements of the Nine Queens program indicated that the additional repair mechanism did not introduce a substantial performance penalty in that workload.
+
+### Relationship Between PROTECT and REPAIR
+
+Although closely related, the two mechanisms address different aspects of proof-sequence restoration.
+
+| Mechanism | Responsibility | Problem prevented |
+| --- | --- | --- |
+| `PROTECT` | Preservation of proof objects and list-node storage | Premature reclamation or overwriting of objects required for backtracking |
+| `REPAIR` | Reconstruction of reverse links in the restored proof sequence | Inconsistent forward and reverse traversal after nested proof expansion |
+
+In short:
+
+- `PROTECT` ensures that the objects required for restoration remain available.
+- `REPAIR` ensures that the restored objects are correctly connected in the proof sequence.
+
+Both mechanisms work within the original SCBM architecture. They preserve its central principle: Prolog execution and backtracking can be represented through transformations of a doubly linked proof sequence derived from SLD resolution, without adopting the conventional WAM execution model.
