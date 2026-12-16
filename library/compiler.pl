@@ -2407,14 +2407,8 @@ deterministic([_|Cs],D,P,H,A) :-
 tail_recursive([],T,P,H,A,_) :-
     %write(user_output,T),write(user_output,P),write(user_output,H),write(user_output,A),nl,
     T >= 1,
-    P == 1,
-    A =:= T+P+H,!.
-tail_recursive([],T,P,H,A,_) :-
-    %write(user_output,T),write(user_output,P),write(user_output,H),write(user_output,A),nl,
-    T == 1,
-    P == 0,
     H >= 1,
-    A =:= T+P+H,!.
+    A =:= T+H,!.
 tail_recursive(_,_,P,_,_,_) :-
     %write(user_output,P),nl,
     P > 1,
