@@ -332,8 +332,9 @@ gen_var_declare1(S,E) :-
 % arg2 = Jnth(arglist,2);
 % argn = Jnth(artglist,n);
 gen_var_assign(S,E) :-
-	S > E.
+    S > E,!.
 gen_var_assign(1,E) :-
+    !,
     write('arg1 = Jcar(arglist);'),nl,
     S1 is 2,
     gen_var_assign(S1,E).
@@ -1819,6 +1820,7 @@ gen_tail_pred(P) :-
     write('n = Jarity_count(arglist);'),nl,
     n_arity_count(P,L),
     gen_tail_pred1(P,L),
+    write('return(NO);'),nl,
     write('}'),nl.
 
 gen_tail_pred1(P,[]).
@@ -1831,11 +1833,18 @@ gen_tail_pred1(P,[A|As]) :-
 gen_tail_arity(P,A) :-
 	write('if(n == '),write(A),write('){'),nl,
     gen_tail_clause(P,A),
-    write('else return(NO);}'),nl,!.
+    write('Junbind(save2,th);'),nl,
+    write('Jset_ac(save3,th);'),nl,
+    write('Jset_wp(save1,th);'),nl,
+    write('return(NO);}'),nl,!.
 
 gen_tail_clause(P,A) :-
     gen_var_assign(1,A),
+    write('int loop_sp,loop_ac,loop_wp;'),nl,
     write(loop),write(A),write(':'),nl,
+    write('loop_sp = Jget_sp(th);'),nl,
+    write('loop_ac = Jget_ac(th);'),nl,
+    write('loop_wp = Jget_wp(th);'),nl,
 	n_clause_with_arity(P,A,C),
     gen_tail_clause1(C,A,0).
 
@@ -1844,41 +1853,54 @@ gen_tail_clause1([C|Cs],A,M) :-
 	n_variable_convert(C,X),
     n_generate_variable(X,V),
     gen_var(V),
-    gen_a_tail_clause(X,A,M),
+    gen_a_tail_clause(X,A,M),!,
+    % Undo partial unification before trying the next clause.
+    write('Junbind(loop_sp,th);'),nl,
+    write('Jset_ac(loop_ac,th);'),nl,
+    write('Jset_wp(loop_wp,th);'),nl,
     M1 is M+1,
     gen_tail_clause1(Cs,A,M1).
 
-gen_a_tail_clause(P,A,M) :-
-	n_property(P,predicate),
-    P =.. [P1|_],
-	gen_head(P),
-    write('{Junbind(save2,th);'),nl,
-    write('Jset_ac(save3,th);'),nl,
-    write('return(YES);}'),nl.
+gen_a_tail_clause((Head :- Body),A,_) :-
+    !,
+    gen_head(Head),
+    n_ifthenelse(tail_body(Head,Body),gen_tail_body(Body,A),gen_tail_body(Body,base)).
+gen_a_tail_clause(Head,_,_) :-
+    n_property(Head,predicate),
+    gen_head(Head),
+    gen_tail_success.
 
-gen_a_tail_clause((Head :- Body),A,M) :-
-    tail_body(Head,Body),
-    Head =.. [P|Args],
-	gen_head(Head),
-    gen_tail_body(Body,A).
+gen_tail_success :-
+    write('{return(Jprove_all(rest,Jget_sp(th),th));}'),nl.
 
-
+gen_tail_body((!,Y),N) :-
+    !,
+    write('{'),nl,
+    gen_tail_body(Y,N),
+    write('return(NO);}'),nl.
 gen_tail_body((X,Y),N) :-
+    !,
     gen_a_det_body(X),
     gen_tail_body(Y,N).
+gen_tail_body(!,base) :-
+    !,
+    gen_tail_success.
+gen_tail_body(X,base) :-
+    !,
+    gen_a_det_body(X),
+    gen_tail_success.
 gen_tail_body(X,N) :-
     X =.. [_|A],
     write('{'),nl,
     gen_tail_args(A,1),
-    write('Junbind(save2,th);'),nl,
-    write('Jset_ac(save3,th);'),nl,
+    % Keep bindings reachable from the caller and the next iteration.
     write('goto loop'),write(N),write(';'),nl,
     write('}'),nl.
 
 gen_tail_args([],_).
 gen_tail_args([A|As],N) :-
     write('arg'),write(N),write(' = '),
-    write('Jcopy_work(Jderef('),gen_a_argument(A),write(',th),th);'),nl,
+    write('Jderef('),gen_a_argument(A),write(',th);'),nl,
     N1 is N+1,
     gen_tail_args(As,N1).
 
