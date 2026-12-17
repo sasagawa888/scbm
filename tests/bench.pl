@@ -43,18 +43,13 @@ repeat_for(N) :-
     M is N - 1,
     repeat_for(M).
 
+
 % Run various tests
 run(none, N) :- repeat_for(N), fail.
 run(qsort, N) :-
     list50(X),
     repeat_for(N), 
     qsort(X, _ ,[]), 
-    fail.
-
-run(qsort1, N) :-
-    list50(X),
-    repeat_for(N), 
-    qsort1(X, _), 
     fail.
 
 run(reverse, N) :-
