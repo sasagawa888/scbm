@@ -607,7 +607,7 @@ enum {
     DATA_SIZE = 64, 
     SP_SCBM, CHOICE_SCBM, WP_SCBM, AC_SCBM,
     ARGLIST_SCBM, LABEL_SCBM, PROP_SCBM, FIRST_SCBM,
-    LP_SCBM, OP_SCBM, PROTECT_SCBM,
+    LP_SCBM, OP_SCBM, PROTECT_SCBM, RETRY_LP_SCBM, RETRY_OP_SCBM,
     SCBM_ELT_SIZE,
 };
 
@@ -616,6 +616,7 @@ enum {
 // for bidirectional list 
 typedef struct bidirectional {
     int back;
+    int original_back;
     int front;
     int entity;
 } bidirectional;
@@ -662,7 +663,7 @@ static inline int Scons(int x,int y,int th)
     lp[th]++;
     addr = lp[th];
     blist[addr][th].entity = x;
-    blist[addr][th].back = y;
+    blist[addr][th].original_back = blist[addr][th].back = y;
     blist[addr][th].front = NIL;
     if(y != NIL)
         blist[y][th].front = addr;
@@ -742,7 +743,7 @@ static inline int Sreplace(int x,int y,int th)
     blist[addr][th].entity = y;
     blist[addr][th].front = front;
     blist[front][th].back = addr;
-    blist[addr][th].back = back;
+    blist[addr][th].original_back = blist[addr][th].back = back;
     blist[back][th].front = addr;
     return(addr);
 }
@@ -893,6 +894,20 @@ static inline int Smake_det(void* x, int n, int th)
 
 static inline void Srelease(int th)
 {
+    // A cut can splice out later goals. Restore them on clause retry.
+    int x = pc[th];
+    int e = Sentity(x,th);
+    if (proof_obj[e][CHOICE_SCBM][th] != 0) {
+        lp[th] = proof_obj[e][RETRY_LP_SCBM][th];
+        op[th] = proof_obj[e][RETRY_OP_SCBM][th];
+        while (x != NIL) {
+            int next = blist[x][th].original_back;
+            Sconc(x,next,th);
+            if (next != NIL && Snondet(next,th))
+                proof_obj[Sentity(next,th)][CHOICE_SCBM][th] = 0;
+            x = next;
+        }
+    }
     Junbind(proof_obj[blist[pc[th]][th].entity][SP_SCBM][th], th);
     Jset_ac(proof_obj[blist[pc[th]][th].entity][AC_SCBM][th] ,th);
     Jset_wp(proof_obj[blist[pc[th]][th].entity][WP_SCBM][th] ,th);
@@ -931,6 +946,9 @@ static inline int Sget_arg(int th)
 
 static inline void Sset_state(int th)
 {
+    int e = Sentity(pc[th],th);
+    proof_obj[e][RETRY_LP_SCBM][th] = lp[th];
+    proof_obj[e][RETRY_OP_SCBM][th] = op[th];
     proof_obj[blist[pc[th]][th].entity][SP_SCBM][th] = Jget_sp(th);
     proof_obj[blist[pc[th]][th].entity][AC_SCBM][th] = Jget_ac(th);
     proof_obj[blist[pc[th]][th].entity][WP_SCBM][th] = Jget_wp(th);

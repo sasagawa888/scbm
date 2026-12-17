@@ -664,8 +664,8 @@ gen_SCBM_function5 :-
     write('if(pc[th] == NIL) {Jset_proof(proof[th],th); return(NO);}'),nl,
     write('else goto loop;'),nl,
     write('failse:'),nl,
-    write('pc[th] = Sfront(pc[th],th);'),nl,
-    write('pc[th] = Sbacktrack1(pc[th],th);'),nl,
+    % Check FIRST_SCBM on the failed goal before moving to its predecessor.
+    write('pc[th] = Sbacktrack2(pc[th],th);'),nl,
     write('if (pc[th] == NIL) {Jset_proof(proof[th],th); return(NO);}'),nl,
     write('else goto loop;'),nl.
    
