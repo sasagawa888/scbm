@@ -2250,13 +2250,6 @@ gen_a_det_body(X \= Y) :-
     write(th),
     write(')==NO && Sinc_proof(th)==YES)'),nl.
 
-gen_a_det_body(X == Y) :-
-    write('if(Jeqp('),
-    eval_form(X),
-    write(','),
-    eval_form(Y),
-    write(') && Sinc_proof(th)==YES)'),nl.
-
 gen_a_det_body(X =:= Y) :-
     write('if(Jnumeqp('),
     eval_form(X),
@@ -2319,7 +2312,7 @@ gen_a_det_body(X) :-
     n_property(X,builtin),
     X =.. [P|A],
     write('if (Jcall_det(Jmakesys("'),
-    write(P),
+    write_builtin_name(P),
     write('"),'),
     gen_argument(A),
     write(',th) == YES)'),nl.
@@ -2336,6 +2329,10 @@ gen_a_det_body(X) :-
 
 gen_a_det_body(X) :-
     invoke_error('illegal body ',X).
+
+% Escape the backslash in the generated C string literal.
+write_builtin_name((\==)) :- !, write('\\==').
+write_builtin_name(P) :- write(P).
 
 
 
