@@ -885,7 +885,8 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     type(Pred,Arity,dyn),
     X =.. [Pred|Args],
     gen_label([P,A,M,N,join]),
-    gen_nondet_body_argument(Args,V),
+    % Match the argument cells in the dynamic fact's cdr.
+    write('arglist = '),gen_argument(Args),write(';'),nl,
     gen_nondet_obj(P,A,M,N,T),
     gen_pack_pointer(V,0),
     N1 is N+1,
@@ -893,13 +894,16 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N]),
     gen_unpack_pointer(V,0),
     write('arglist = Sget_arg(th);'),nl,
+    write('if(Sget_choice(th) == 0) Sset_state(th);'),nl,
     write('dyn_pred = Jclause_with_arity(Jmakepred("'),write(Pred),write('"),'),write(Arity),write(');'),nl,
+    gen_label([P,A,M,N,backtrack]),
+    write('Srelease(th);'),nl,
     write('Sinc_choice(th);'),nl,
     write('if(Jlength(dyn_pred) < Sget_choice(th))'),nl,
     write('goto allfail;'),nl,
-    write('if(Junify(arglist,Jnth(dyn_pred,Sget_choice(th)),th) == YES)'),nl,
+    write('if(Junify(arglist,Jcdr(Jnth(dyn_pred,Sget_choice(th))),th) == YES)'),nl,
     write('goto success;'),nl,
-    write('else goto failse;'),nl,
+    write('goto '),gen_goto([P,A,M,N,backtrack]),
     gen_nondet_body1(Y,A,M,N1,H,P,V,T).
 
 

@@ -531,7 +531,7 @@ int clause_with_arity(int pred, int l)
 	clauses = GET_CAR(pred);
 	res = NIL;
 	while (!nullp(clauses)) {
-	    pred = car(clauses);
+	    clause = car(clauses);
 	    if (atomp(clause) && l == 0)
 		res = cons(clause, res);
 	    else if (predicatep(clause) && length(clause) == l + 1)
