@@ -1946,7 +1946,7 @@ gen_a_dyn_clause([]) :-
     write('NIL').
 gen_a_dyn_clause(X) :-
     n_property(X,predicate),
-    write('dynamic_clause = '),gen_a_dyn_elt(X),write(';'),nl,
+    write('dynamic_clause = '),gen_dyn_elt(X),write(';'),nl,
     write('Jadd_dynamic(dynamic_clause);'),nl.
 gen_a_dyn_clause(X) :-
     n_property(X,operation),
