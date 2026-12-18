@@ -96,6 +96,7 @@ The following extension functions respect ISO-Prolog as much as possible, but th
 
 - dynamic/1
 In SCBM-Prolog, when foo/1 is given, the entire foo predicate is defined as dynamic.
+In SCBM, only simple predicates can be defined dynamically. By design, individual clauses cannot be manipulated dynamically.
 
 - initialization/1
 
