@@ -524,7 +524,27 @@ int b_n_clause_with_arity(int arglist, int rest, int th)
     return (NO);
 }
 
+int clause_with_arity(int pred, int l)
+{
+	int clauses,clause,res;
 
+	clauses = GET_CAR(pred);
+	res = NIL;
+	while (!nullp(clauses)) {
+	    pred = car(clauses);
+	    if (atomp(clause) && l == 0)
+		res = cons(clause, res);
+	    else if (predicatep(clause) && length(clause) == l + 1)
+		res = cons(clause, res);
+	    else if (user_operation_p(clause) && length(clause) == l + 1)
+		res = cons(clause, res);
+	
+	    clauses = cdr(clauses);
+	}
+
+	res = listreverse(res);
+	return(res);
+}
 
 int b_n_clause_count_with_arity(int arglist, int rest, int th)
 {

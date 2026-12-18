@@ -386,6 +386,12 @@ static inline int Jset_proof(int x, int th) {
 }
 
 
+static inline int Jclause_with_arity(int x, int n) {
+    return f2[CLAUSE_WITH_ARITY_IDX](x, n);
+}
+
+
+
 
 static inline int Jlist3(int x, int y, int z) {
     return f3[LIST3_IDX](x, y, z);

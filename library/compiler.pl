@@ -519,7 +519,7 @@ gen_head1([X|Xs],N) :-
 gen_SCBM_function :-
     write('static int user_scbm(int pred, int arity, int clause, int arglist, int rest, int th){'),nl,
     write('void *next;'),nl,
-    write('int arg1,arg2,arg3,arg4,arg5,aeg6,arg7,arg8,arg9,arg10,subr_number,front,back,i,callpred,callprop'),
+    write('int arg1,arg2,arg3,arg4,arg5,aeg6,arg7,arg8,arg9,arg10,subr_number,front,back,i,callpred,callprop,dyn_pred'),
     gen_all_variable,write(';'),nl,
     write('int body[50][THREADSIZE], body1[50][THREADSIZE];'),nl,
     write('pc[th] = 0; lp[th] = 0; op[th] = 0;'),nl,
@@ -877,6 +877,31 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     write('goto success;'),nl,
     write('else goto failse;'),nl,
     gen_nondet_body1(Y,A,M,N1,H,P,V,T).
+
+
+% dyn dynamic
+gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
+    functor(X,Pred,Arity),
+    type(Pred,Arity,dyn),
+    X =.. [Pred|Args],
+    gen_label([P,A,M,N,join]),
+    gen_nondet_body_argument(Args,V),
+    gen_nondet_obj(P,A,M,N,T),
+    gen_pack_pointer(V,0),
+    N1 is N+1,
+    write('goto '),gen_goto([P,A,M,N1,join]),
+    gen_label([P,A,M,N]),
+    gen_unpack_pointer(V,0),
+    write('arglist = Sget_arg(th);'),nl,
+    write('dyn_pred = Jclause_with_arity(Jmakepred("'),write(Pred),writes('"),'),write(Arity),write(');'),nl,
+    write('Sinc_choice(th);'),nl,
+    write('if(Jlength(dyn_pred) < Sget_choice(th)))'),nl,
+    write('goto allfail;'),nl,
+    write('if(Junify(arglist,Jnth(dyn_pred,Sget_choice(th)),th) == YES)'),nl,
+    write('goto success;'),nl,
+    write('else goto failse;'),nl,
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
+
 
 
 gen_nondet_body1(X,A,M,N,H,P,V,T) :-

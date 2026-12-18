@@ -142,6 +142,7 @@ if (hmod == NULL) {
     init_f2(UNIFY_NIL_IDX, (tpred) unify_nil);
     init_f2(COPY_WORK_IDX, (tpred) copy_work);
     init_f2(SET_PROOF_IDX, (tpred) set_proof);
+    init_f2(CLAUSE_WITH_ARITY_IDX, (tpred) clause_with_arity);
     
 
 

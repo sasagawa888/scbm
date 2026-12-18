@@ -184,7 +184,7 @@ enum { CONS_IDX, EQP_IDX, EQUALP_IDX, NUMEQP_IDX, SMALLERP_IDX, EQSMALLERP_IDX,
        UNBIND_IDX, SET_SP_IDX, SET_WP_IDX, SET_AC_IDX, DEREF_IDX, WLIST1_IDX, 
        SIN_IDX, ASIN_IDX, COS_IDX, ACOS_IDX, TAN_IDX, ATAN_IDX, EXP_IDX, LOG_IDX,
        LN_IDX, LIST1_IDX, RANDOM_IDX, RANDI_IDX, UNIFY_NIL_IDX, SQRT_IDX, COMPLEMENT_IDX,
-       COPY_WORK_IDX, SET_PROOF_IDX,
+       COPY_WORK_IDX, SET_PROOF_IDX, CLAUSE_WITH_ARITY_IDX,
        NUM_FN2S
 };
 
@@ -1125,6 +1125,7 @@ int copy_work(int x, int th);
 int copy_variable(int x);
 int ctrl_to_number(char c);
 int c_lang_p(int x);
+int clause_with_arity(int pred, int l);
 int dcgp(int x);
 int deref(int x, int th);
 int deref1(int x, int th);
