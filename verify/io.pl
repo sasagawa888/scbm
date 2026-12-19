@@ -54,9 +54,9 @@ copy_file(InputFile, OutputFile) :-
     
 copy_stream_data(InStream, OutStream) :-
     get_char(InStream, Char),
-    (   Char \= end_of_file
-    ->  put_char(OutStream, Char),
-        copy_stream_data(InStream, OutStream)
-    ;   true
-    ).
-            
+    copy_stream_char(Char, InStream, OutStream).
+
+copy_stream_char(end_of_file, _, _) :- !.
+copy_stream_char(Char, InStream, OutStream) :-
+    put_char(OutStream, Char),
+    copy_stream_data(InStream, OutStream).
