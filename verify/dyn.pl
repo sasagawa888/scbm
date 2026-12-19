@@ -138,11 +138,16 @@ test_call(L) :-
 exists_zzz :-
     dyn1(zzz).
 
+zzz_result(R) :-
+    exists_zzz, !,
+    R = yes.
+zzz_result(no).
+
 test_fail_then_assert(R1, R2) :-
     reset_dyn,
-    ( exists_zzz -> R1 = yes ; R1 = no ),
+    zzz_result(R1),
     assertz(dyn1(zzz)),
-    ( exists_zzz -> R2 = yes ; R2 = no ).
+    zzz_result(R2).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % 8. counter 風
@@ -266,12 +271,16 @@ run_hooked_goal(Result) :-
     call(Goal),
     Result = success.
 
+stored_goal_result(R) :-
+    run_hooked_goal(R), !.
+stored_goal_result(fail).
+
 test_stored_goal(R1, R2) :-
     reset_dyn,
     assertz(store(dyn1(a))),
-    ( run_hooked_goal(R1) -> true ; R1 = fail ),
+    stored_goal_result(R1),
     assertz(dyn1(a)),
-    ( run_hooked_goal(R2) -> true ; R2 = fail ).
+    stored_goal_result(R2).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % 16. retract しながら走査
@@ -293,11 +302,14 @@ test_consume(Taken, Rest) :-
     consume_dyn1(Taken, Rest).
 
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
-% 17. dynamic 述語を if-then-else の条件に使う
+% 17. dynamic 述語の成否を判定する
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 
+first_dyn1(X) :-
+    dyn1(X), !.
+
 check_dyn1(X, yes) :-
-    (dyn1(X) -> true ; fail ).
+    first_dyn1(X).
 check_dyn1(X, no) :-
     \+ dyn1(X).
 
