@@ -548,7 +548,7 @@ gen_SCBM_function :-
     write('}'),nl.
 
 gen_all_variable :-
-    bagof(P,type(P,_,nondet),L),
+    findall(P,type(P,_,nondet),L),
     gen_all_variable1(L,V),
     sort(V,V1),
     gen_all_variable2(V1).

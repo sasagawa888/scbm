@@ -265,15 +265,12 @@ int b_bagof(int arglist, int rest, int th)
 
 	save1 = wp[th];
 	save2 = sp[th];
-	//vars = listreverse(unique(varslist(arg2)));
-	//free = get_free(arg2);
-	//nonfree = get_nonfree(vars, free, arg1);
 	goal = get_goal(arg2);
 	goal =
 	    addtail_body(list2(makesys("%bagofhelper"), arg1), goal, th);
 	bag_list = NIL;
-	//nonfree_list = nonfree;  buggy
-	nonfree_list = NIL;
+	int vars = listreverse(unique(varslist(arg2)));
+	nonfree_list = get_nonfree(vars, get_free(arg2), varslist(arg1));
 	prove_all(goal, sp[th], th);
 
 	lis = reverse(bag_list);
@@ -309,15 +306,12 @@ int b_setof(int arglist, int rest, int th)
 
 	save1 = wp[th];
 	save2 = sp[th];
-	//vars = listreverse(unique(varslist(arg2)));
-	//free = get_free(arg2);
-	//nonfree = get_nonfree(vars, free, arg1);
 	goal = get_goal(arg2);
 	goal =
 	    addtail_body(list2(makesys("%bagofhelper"), arg1), goal, th);
 	bag_list = NIL;
-	//nonfree_list = nonfree;
-	nonfree_list = NIL;
+	int vars = listreverse(unique(varslist(arg2)));
+	nonfree_list = get_nonfree(vars, get_free(arg2), varslist(arg1));
 	prove_all(goal, sp[th], th);
 
 	lis = reverse(bag_list);
@@ -393,13 +387,13 @@ int get_goal(int x)
 }
 
 /*
-x = [A,B,C]  y = [C] -> [A,B]
+Goal variables x, quantified variables y, template variables z.
 */
 int get_nonfree(int x, int y, int z)
 {
     if (nullp(x))
 	return (NIL);
-    else if (eqlp(car(x), z))
+    else if (memq(car(x), z))
 	return (get_nonfree(cdr(x), y, z));
     else if (memq(car(x), y))
 	return (get_nonfree(cdr(x), y, z));
