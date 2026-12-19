@@ -147,6 +147,18 @@ test(true_fail_not) :-
     verify(not(X == 2)),
     verify(not(X \= 2)).
 
+test(term_identity) :-
+    verify(X == X),
+    verify(not(X == Y)),
+    verify(not(2 == X)),
+    verify(not(_ == _)),
+    verify(not(_ == 2)),
+    verify(not((X == X, fail))),
+    verify(f(X) == f(X)),
+    verify(not(f(X) == f(Y))),
+    X = Y,
+    verify(X == Y).
+
 test(system) :-
     verify(system(write/1)),
     verify(system(write/2)),
