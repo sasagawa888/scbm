@@ -1,6 +1,7 @@
 /*
 http://www.jekejeke.ch/idatab/doclet/prod/docs/10_dev/10_docu/03_interface/07_appendix/01_port/01_einstein.p.html
 */
+:- use_module(stdlib).
 
 rightTo(L, R, [L,R | _]).
 rightTo(L, R, [_ | Rest])
