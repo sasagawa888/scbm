@@ -323,7 +323,7 @@ void set_sign(int x, int y)
 // get sign
 int get_sign(int x)
 {
-    return (GET_OPT(x));
+    return (GET_OPT(x) == (unsigned char)-1 ? -1 : GET_OPT(x));
 }
 
 int bigx_positivep(int x)
