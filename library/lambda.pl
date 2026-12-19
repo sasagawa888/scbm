@@ -4,6 +4,12 @@
 */
 :- module(lambda,[reduce/2,l/2]).
 
+
+append([], Ys, Ys).
+append([X|Xs], Ys, [X|Zs]) :-
+    append(Xs, Ys, Zs).
+
+
 reduce(X,X) :-
     atom(X).
 reduce(l(A,B),l(A1,B1)) :-
