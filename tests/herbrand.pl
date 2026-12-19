@@ -1,6 +1,7 @@
 % ex Herbrand Thorem
 
 :- use_module(list).
+:- use_module(stdlib).
 
 %e.g. 
 /*
