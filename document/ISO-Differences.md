@@ -1,6 +1,8 @@
 # ISO Differences
 
 SCBM-Prolog intentionally differs from ISO Prolog in several respects. These differences are design decisions rather than implementation limitations.
+SCBM is based on the design philosophy of returning to the fundamental principles of SLD refutation and minimizing deviations from pure logic programming. This approach is intended to make the system easier to understand and its implementation simpler.
+
 
 ## If-Then-Else Construct (`->` and `;`)
 
@@ -23,3 +25,7 @@ The argument of `call/1` must be a single simple goal. Conjunctions and disjunct
 ## `not/1`
 
 The argument of `not/1` must be a single simple goal. Conjunctions and disjunctions are not permitted.
+
+## Nested Disjunctions
+
+SCBM-Prolog does not permit nested disjunctions. In a disjunction `(A ; B)`, neither `A` nor `B` may contain another disjunction.
