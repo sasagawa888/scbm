@@ -1,6 +1,7 @@
 % test for association 
 
-% require ?- existerrors(_,no). for fib1/2
+:- dynamic(fib1/2).
+fib1(0,0).
 
 fib(0,0). 
 fib(1,1). 
