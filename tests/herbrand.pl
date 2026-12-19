@@ -1,7 +1,18 @@
 % ex Herbrand Thorem
 
 :- use_module(list).
-:- use_module(stdlib).
+
+
+member(X,[X|_]).
+member(X,[_|Xs]) :-
+    member(X,Xs).
+
+
+append([], Ys, Ys).
+append([X|Xs], Ys, [X|Zs]) :-
+    append(Xs, Ys, Zs).
+
+
 
 %e.g. 
 /*
