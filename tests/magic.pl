@@ -24,7 +24,8 @@ test1(X) :-
     magic(X).
 
 % Exhaustive search for benchmarking
-test2 :-
+test16 :-
+    between(1,16,_),
     magic(_),
     fail.
-test2.
+
