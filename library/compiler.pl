@@ -871,7 +871,6 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N]),
     gen_unpack_pointer(V,0),
     write('arglist = Sget_arg(th);'),nl,
-    n_findatom(Pred,builtin,Num),
     write('subr_number = Jmakecomp("'),write(Pred),write('");'),nl,
     write('if(Jcallsubr(subr_number,Jderef(arglist,th),NIL,th) == YES)'),nl,
     write('goto success;'),nl,
