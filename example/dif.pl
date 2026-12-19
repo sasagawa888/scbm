@@ -1,3 +1,5 @@
+:- use_module(stdlib).
+
 dif(F,X,Z) :- d(F,X,Y),simple(Y,Z).
 
 d(N,X,0) :- number(N).
@@ -34,3 +36,20 @@ simple(X*Y,Z) :- simple(Y,Y1),not(Y=Y1),!,simple(X*Y1,Z).
 simple(X+Y,Z) :- simple(X,X1),not(X=X1),!,simple(X1+Y,Z).
 simple(X+Y,Z) :- simple(Y,Y1),not(Y=Y1),!,simple(X+Y1,Z).
 simple(X,X).
+
+% Examples (./scbm -r -c example/dif.pl)
+% ?- dif(3*x+5,x,D).
+% D = 3 .
+% yes
+%
+% ?- dif(x^2-3*x,x,D).
+% D = 2*x-3 .
+% yes
+%
+% ?- dif(sin(x)+7,x,D).
+% D = cos(x) .
+% yes
+%
+% ?- dif(log(e,x),x,D).
+% D = 1/x .
+% yes

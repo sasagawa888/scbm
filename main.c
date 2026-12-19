@@ -1411,6 +1411,7 @@ void print(int addr)
 	    printc('(');
 	    printsexp(addr);
 	} else if (postfixp(addr)) {
+	  postfix:
 	    if (!ignore_flag)
 		printpostfix(addr);
 	    else {
@@ -1432,7 +1433,7 @@ void print(int addr)
 	    printcurl(cdr(addr));
 	} else if (mixturep(car(addr))) {
 	    if (length(addr) == 2)
-		goto prefix;
+		goto postfix;
 	    else
 		goto infix;
 	} else if (infixp(addr)) {
@@ -1452,7 +1453,6 @@ void print(int addr)
 		}
 	    }
 	} else if (prefixp(addr)) {
-	  prefix:
 	    if (!ignore_flag)
 		printprefix(addr);
 	    else {
