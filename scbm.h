@@ -63,7 +63,6 @@ address
 #define NFALSE      34
 #define NCURL       36
 #define IFTHEN      38
-#define IFTHENELSE  40
 #define UNDERBAR    42
 #define DOTOBJ      44
 #define DCG         46
@@ -930,7 +929,6 @@ int b_n_imported_predicate(int arglist, int rest, int th);
 int b_n_imported_userop(int arglist, int rest, int th);
 int b_inc(int arglist, int rest, int th);
 int b_initialization(int arglist, int rest, int th);
-int b_ifthenelse(int arglist, int rest, int th);
 int b_instance(int arglist, int rest, int th);
 int b_integer(int arglist, int rest, int th);
 int b_int_text(int arglist, int rest, int th);
@@ -1222,7 +1220,6 @@ int has_variable_p(int addr);
 int hash(char *name);
 int heavy999p(int addr);
 int last(int x);
-int ifthenp(int addr);
 int ignore_optin_p(int x);
 int improper_last(int x);
 int improper_butlast(int x);

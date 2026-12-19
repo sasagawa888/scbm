@@ -1412,19 +1412,6 @@ int get_2nd_weight(int addr)
     return (GET_CDR(addr) % 10000);
 }
 
-
-
-int ifthenp(int addr)
-{
-    if (IS_INCELL(addr) && structurep(addr) && car(addr) == IFTHEN)
-	return (1);
-    else
-	return (0);
-}
-
-
-
-
 int atom_codes_list_p(int addr)
 {
     while (!nullp(addr)) {

@@ -838,35 +838,17 @@ int prove(int goal, int bindings, int rest, int th)
 	    prove_trace(DBFAIL, goal, bindings, rest, th);
 
     } else if (disjunctionp(goal)) {
-	if (ifthenp(cadr(goal))) {
-	    goal =
-		wcons(IFTHENELSE,
-		      wcons(cadr(cadr(goal)),
-			    wcons(caddr(cadr(goal)),
-				  wcons(caddr(goal), NIL, th), th), th),
-		      th);
-	    // redefine goal = ifthenelse(if,then,else)
-	    return (prove(goal, bindings, rest, th));
-	} else
-	    if ((res =
-		 prove_all(addtail_body(rest, cadr(goal), th), bindings,
-			   th))
-		== YES)
+	res = prove_all(addtail_body(rest, cadr(goal), th), bindings, th);
+	if (res == YES)
 	    return (YES);
-	else {
-	    if (res == NFALSE) {
-		unbind(bindings, th);
-		return (NO);
-	    }
-	    unbind(bindings, th);
-	    if (prove_all
-		(addtail_body(rest, caddr(goal), th), bindings, th) == YES)
-		return (YES);
-	    else {
-		unbind(bindings, th);
-		return (NO);
-	    }
-	}
+
+	unbind(bindings, th);
+	if (res == NFALSE)
+	    return (NO);
+
+	if (prove_all(addtail_body(rest, caddr(goal), th), bindings, th) == YES)
+	    return (YES);
+
 	unbind(bindings, th);
 	return (NO);
     }

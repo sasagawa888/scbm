@@ -31,7 +31,6 @@ void init_builtin(void)
     definfix("\\==", b_n_notequalp, 700, XFX);
     definfix("\\=", b_n_notunify, 700, XFX);
     definfix("=..", b_n_univ, 700, XFX);
-    definfix("n_not", b_not, 850, FY);
 
     defbuiltin("!", b_n_cut, 0);
     defbuiltin("%ask", b_n_ask, -1);
@@ -300,7 +299,8 @@ void init_builtin(void)
 
 
     //-----JUMP project---------
-	defbuiltin("n_ifthenelse", b_ifthenelse, -1);
+    // Preserve operator addresses embedded in previously compiled code.
+    makeatom("$reserved_dcg_slot", SIMP);
     defbuiltin("n_reconsult_predicate", b_n_reconsult_predicate, -1);
     defbuiltin("n_reconsult_abolish", b_n_reconsult_abolish, -1);
     defbuiltin("n_dynamic_predicate", b_n_dynamic_predicate, -1);
@@ -3596,36 +3596,6 @@ int b_n_cut(int arglist, int rest, int th)
     ind = makeind("!", n, th);
     if (n == 0) {
 	return (prove_all(rest, sp[th], th));
-    }
-    exception(ARITY_ERR, ind, arglist, th);
-    return (NO);
-}
-
-int b_ifthenelse(int arglist, int rest, int th)
-{
-    int n, ind, arg1, arg2, arg3, save1;
-
-    n = length(arglist);
-    ind = makeind("ifthenelse", n, th);
-    if (n == 3) {
-	arg1 = car(arglist);
-	arg2 = cadr(arglist);
-	arg3 = caddr(arglist);
-	save1 = sp[th];
-
-	if (variablep(arg1))
-	    exception(INSTANTIATION_ERR, ind, arg1, th);
-	if (variablep(arg2))
-	    exception(INSTANTIATION_ERR, ind, arg2, th);
-	if (variablep(arg3))
-	    exception(INSTANTIATION_ERR, ind, arg3, th);
-
-	if (prove_all(arg1, sp[th], th) == YES) {
-	    return (prove_all(addtail_body(rest, arg2, th), sp[th], th));
-	} else {
-	    unbind(save1, th);
-	    return (prove_all(addtail_body(rest, arg3, th), sp[th], th));
-	}
     }
     exception(ARITY_ERR, ind, arglist, th);
     return (NO);

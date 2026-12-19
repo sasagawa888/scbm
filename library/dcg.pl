@@ -2,6 +2,7 @@
 
 :- module(dcg,[phrase/2,phrase/3,dcg_expand/1]).
 
+:- op(1050,xfy,'->').
 :- op(1105,xfy,'|').
 
 phrase(GRBody,SO) :-
@@ -19,7 +20,12 @@ expand_term(X,Y) :-
    dcg_rule(X,Y).
 
 
-% This program uses append/3 as defined in the Prolog prologue.
+not(X) :- call(X), !, fail.
+not(_).
+
+append([], Ys, Ys).
+append([X|Xs], Ys, [X|Zs]) :-
+   append(Xs, Ys, Zs).
 
 % Expands a DCG rule into a Prolog rule, when no error condition applies.
 
@@ -52,7 +58,7 @@ dcg_body(NonTerminal, S0, S, Goal) :-
    nonvar(NonTerminal),
    not(dcg_constr(NonTerminal)),
    NonTerminal \= ( _ -> _ ),
-   NonTerminal \= ( not _ ),
+   NonTerminal \= not(_),
    dcg_non_terminal(NonTerminal, S0, S, Goal).
 
 % The following constructs in a grammar rule body
@@ -84,9 +90,11 @@ dcg_cbody(( GREither ; GROr ), S0, S, ( Either ; Or )) :-
    not(subsumes_term(( _ -> _ ),GREither)),
    dcg_body(GREither, S0, S, Either),
    dcg_body(GROr, S0, S, Or).
-dcg_cbody(( GRCond ; GRElse ), S0, S, ( Cond ; Else )) :-
-   subsumes_term(( _GRIf -> _GRThen ), GRCond),
-   dcg_cbody(GRCond, S0, S, Cond),
+dcg_cbody(( GRCond ; GRElse ), S0, S, if_then_else(If,Then,Else)) :-
+   subsumes_term((_ -> _), GRCond),
+   GRCond = (GRIf -> GRThen),
+   dcg_body(GRIf, S0, S1, If),
+   dcg_body(GRThen, S1, S, Then),
    dcg_body(GRElse, S0, S, Else).
 dcg_cbody(( GREither '|' GROr ), S0, S, ( Either ; Or )) :-
    dcg_body(GREither, S0, S, Either),
@@ -96,8 +104,11 @@ dcg_cbody(call(Cont), S0, S, call(Cont, S0, S)).
 dcg_cbody(phrase(Body), S0, S, phrase(Body, S0, S)).
 dcg_cbody(!, S0, S, ( !, S0 = S )).
 dcg_cbody(not(GRBody), S0, S, ( not(phrase(GRBody,S0,_)), S0 = S )).
-dcg_cbody(( GRIf -> GRThen ), S0, S, ( If -> Then )) :-
-   dcg_body(GRIf, S0, S1, If),
-   dcg_body(GRThen, S1, S, Then).
 
-
+% Commit only to the first successful condition, never to the enclosing rule.
+if_then_else(If,Then,_) :-
+   call(If),
+   !,
+   call(Then).
+if_then_else(_,_,Else) :-
+   call(Else).

@@ -2,6 +2,9 @@
 :- module(jump,[compile_file/1,compile_file/2]).
 
 
+not(X) :- call(X), !, fail.
+not(_).
+
 append([], Ys, Ys).
 append([X|Xs], Ys, [X|Zs]) :-
     append(Xs, Ys, Zs).
@@ -151,7 +154,7 @@ gen_definition :-
 
 gen_definition1 :-
     n_reconsult_predicate(P),
-    n_not(n_dynamic_predicate(P)),
+    not(n_dynamic_predicate(P)),
     P \= cdeclare,
     P \= clibrary,
 	gen_pred_def(P),
@@ -399,6 +402,12 @@ gen_head(X) :-
     gen_head1(Y,1),
     write(')\n').
 
+gen_head_and(Xs) :-
+    Xs \= [],
+    !,
+    write(' && ').
+gen_head_and(_).
+
 gen_head1([],_).
 
 gen_head1([[]|Xs],N) :-
@@ -408,14 +417,14 @@ gen_head1([[]|Xs],N) :-
     write(','),
     write(th),
     write(') == YES'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1).
 
 gen_head1([X|Xs],N) :-
     n_compiler_anonymous(X),
     write('1'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1).  
 
@@ -426,7 +435,7 @@ gen_head1([X|Xs],N) :-
     write(','),
     gen_a_argument(X),
     write(',th) == YES'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1). 
 
@@ -438,7 +447,7 @@ gen_head1([X|Xs],N) :-
     write(','),
     gen_a_argument(X),
     write(',th) == YES'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1). 
 
@@ -450,7 +459,7 @@ gen_head1([X|Xs],N) :-
     write(','),
     gen_a_argument(X),
     write(',th) == YES'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1). 
 
@@ -463,7 +472,7 @@ gen_head1([X|Xs],N) :-
     write(','),
     gen_a_argument(X),
     write(',th) == YES'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1). 
 
@@ -475,7 +484,7 @@ gen_head1([X|Xs],N) :-
     write(','),
     gen_a_argument(X),
     write(',th) == YES'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1). 
 
@@ -487,7 +496,7 @@ gen_head1([X|Xs],N) :-
     write(','),
     gen_a_argument(X),
     write(',th) == YES'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1). 
 
@@ -499,7 +508,7 @@ gen_head1([X|Xs],N) :-
     write(','),
     gen_a_argument(X),
     write(',th) == YES'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1). 
 
@@ -509,7 +518,7 @@ gen_head1([X|Xs],N) :-
     write(','),
     gen_a_argument(X),
     write(',th) == YES'),
-    n_ifthenelse(Xs \= [],write(' && '),true),
+    gen_head_and(Xs),
     N1 is N + 1,
     gen_head1(Xs,N1).
 
@@ -614,11 +623,17 @@ gen_SCBM_function2 :-
     fail.
 gen_SCBM_function2.
 
+gen_initial_state(N) :-
+    N == 0,
+    !,
+    write('Sset_state(th);').
+gen_initial_state(_).
+
 gen_clause_switch(P,A,M,M) :- !.
 gen_clause_switch(P,A,N,M) :-
     n_atom_convert(P,P1),
     write('case '),write(N),write(':'),
-    n_ifthenelse(N==0,write('Sset_state(th);'),true),
+    gen_initial_state(N),
     write('goto '),write(P1),write('_'),write(A),write('_'),write(N),write(';'),nl,
     N1 is N+1,
     gen_clause_switch(P,A,N1,M).
@@ -995,7 +1010,13 @@ gen_nondet_obj(P,A,M,N,T) :-
     write(P1),write('_'),write(A),write('_'),write(M),write('_'),write(N),
     write(','),write(N),write(',th);'),nl,
     write('Ssave_arg(arglist,th);'),nl,
-    n_ifthenelse(T>0,gen_set_protect(N),true).
+    gen_set_protect(N,T).
+
+gen_set_protect(N,T) :-
+    T > 0,
+    !,
+    gen_set_protect(N).
+gen_set_protect(_,_).
 
 gen_set_protect(N) :-
     write('Sset_protect(body['),write(N),write(('][th],th);')),nl.
@@ -1914,11 +1935,18 @@ gen_tail_clause1([C|Cs],A,M) :-
 gen_a_tail_clause((Head :- Body),A,_) :-
     !,
     gen_head(Head),
-    n_ifthenelse(tail_body(Head,Body),gen_tail_body(Body,A),gen_tail_body(Body,base)).
+    gen_tail_clause_body(Head,Body,A).
 gen_a_tail_clause(Head,_,_) :-
     n_property(Head,predicate),
     gen_head(Head),
     gen_tail_success.
+
+gen_tail_clause_body(Head,Body,A) :-
+    tail_body(Head,Body),
+    !,
+    gen_tail_body(Body,A).
+gen_tail_clause_body(_,Body,_) :-
+    gen_tail_body(Body,base).
 
 gen_tail_success :-
     write('{return(Jprove_all(rest,Jget_sp(th),th));}'),nl.
@@ -2410,34 +2438,34 @@ analize_pred1(P,N,C) :-
     (retract(P1);true),
     assertz(type(P,N,dyn)),!.
 analize_pred1(P,N,C) :-
-    n_not(n_dynamic_predicate(P)),
+    not(n_dynamic_predicate(P)),
     length(C,M),
     tail_recursive(C,0,0,0,M,N),
     P1 =.. [type,P,_,_],
     (retract(P1);true),
     assertz(type(P,N,tail)),!.
 analize_pred1(P,N,C) :-
-    n_not(n_dynamic_predicate(P)),
+    not(n_dynamic_predicate(P)),
     length(C,M),
     deterministic(C,0,0,0,M),
     P1 =.. [type,P,_,_],
     (retract(P1);true),
     assertz(type(P,N,det)),!.
 analize_pred1(P,N,C) :-
-    n_not(n_dynamic_predicate(P)),
+    not(n_dynamic_predicate(P)),
     nondet_recursive(C,0),
     P1 =.. [type,P,_,_],
     (retract(P1);true),
     assertz(type(P,N,nondet)),!.
 analize_pred1(P,N,C) :-
-    n_not(n_dynamic_predicate(P)),
+    not(n_dynamic_predicate(P)),
     length(C,M),
     halt_check(C,0,0,M),
     P1 =.. [type,P,_,_],
     (retract(P1);true),
     assertz(type(P,N,halt)),!.
 analize_pred1(P,N,C) :-
-    n_not(n_dynamic_predicate(P)),
+    not(n_dynamic_predicate(P)),
     P1 =.. [type,P,_,_],
     (retract(P1);true),
     assertz(type(P,N,nondet)),!.
@@ -2488,7 +2516,7 @@ tail_recursive([(Head :- !)|Cs],T,P,H,A,N) :-
     tail_recursive(Cs,T,P,H1,A,N).
 tail_recursive([(Head :- Body)|Cs],T,P,H,A,N) :-
     independ_head(Head),
-    n_not(tail_body(Head,Body)),
+    not(tail_body(Head,Body)),
     det_body(Head,Body,[]),
     H1 is H+1,!,
     tail_recursive(Cs,T,P,H1,A,N).
@@ -2499,7 +2527,7 @@ tail_recursive([(Head :- Body)|Cs],T,P,H,A,N) :-
     independ_body(Head,Body1),
     det_body(Head,Body1,[]),
     tail_body(Head,Body),
-    n_not(tail_body(Head,Body1)), % ...,qsort(),qsort(). not tco
+    not(tail_body(Head,Body1)), % ...,qsort(),qsort(). not tco
     T1 is T+1,!,
     tail_recursive(Cs,T1,P,H,A,N).
 tail_recursive([X|Cs],D,P,H,A,N) :-
@@ -2597,7 +2625,7 @@ independ_body(Head,Body) :-
     independ_body1(A1,V).
 independ_body1(A,[]) :- !.
 independ_body1(A,[V|Vs]) :-
-    n_not(member(V,A)),
+    not(member(V,A)),
     independ_body1(A,Vs).
 independ_body1(A,[V|Vs]) :-
     member(V,A),!,fail.
