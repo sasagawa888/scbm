@@ -851,10 +851,7 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     write('arglist = Sget_arg(th);'),nl,
     n_findatom(Pred,builtin,Num),
     write('subr_number = '),write(Num),write(';'),nl,
-    write('if(Jcallsubr(subr_number,Jderef(arglist,th),NIL,th) == YES){'),nl,
-    %write('Jdebug(th);'),
-    write('goto success;}'),nl,
-    write('else goto failse;'),nl,
+    gen_nondet_builtin_call(X),
     gen_nondet_body1(Y,A,M,N1,H,P,V,T).
 
 % det tail
@@ -929,6 +926,31 @@ gen_goto_raw([X]) :-
 gen_goto_raw([X|Xs]) :-
     write(X),write('_'),
     gen_goto_raw(Xs).
+
+% Signed tagged integers retain their order: negatives are unchanged,
+% nonnegatives have INT_FLAG added. Other terms need arithmetic evaluation.
+gen_nondet_builtin_call(X) :-
+    integer_order_op(X,Op),!,
+    write('{'),nl,
+    write('const int lhs = Jderef(Jcar(arglist),th);'),nl,
+    write('const int rhs = Jderef(Jcadr(arglist),th);'),nl,
+    write('if ((lhs < 0 || lhs >= INT_FLAG) && (rhs < 0 || rhs >= INT_FLAG)) {'),nl,
+    write('Jinc_proof(th);'),nl,
+    write('if (lhs '),write(Op),write(' rhs) goto success;'),nl,
+    write('goto failse;'),nl,
+    write('}'),nl,
+    write('if (Jcallsubr(subr_number,Jwlistcons(lhs,Jwlistcons(rhs,NIL,th),th),NIL,th) == YES) goto success;'),nl,
+    write('goto failse;'),nl,
+    write('}'),nl.
+gen_nondet_builtin_call(_) :-
+    write('if(Jcallsubr(subr_number,Jderef(arglist,th),NIL,th) == YES){'),nl,
+    write('goto success;}'),nl,
+    write('else goto failse;'),nl.
+
+integer_order_op(_ < _, '<').
+integer_order_op(_ > _, '>').
+integer_order_op(_ =< _, '<=').
+integer_order_op(_ >= _, '>=').
 
 gen_nondet_body_argument(Args,Vars) :-
     write('arglist = '),gen_a_argument(Args),write(';'),nl.
