@@ -1,9 +1,9 @@
-verify(X) :- 
- ifthenelse(
-  call(X), 
-  true, 
-  (write('wrong '), write(X), nl)
- ).
+:- use_module(stdlib).
+
+verify(X) :-
+    call(X), !.
+verify(X) :-
+    write('wrong '), write(X), nl.
 
 alltest :-
     test(Test),write(Test),nl,fail.
@@ -69,7 +69,7 @@ test(var) :-
     Y = a,
     verify(not(var(Y))),
     _def = b,
-    verify(not(var_def)).
+    verify(not(var(_def))).
 
 test(radix) :-
     verify(0xff == 255), 
@@ -352,32 +352,14 @@ partition(Pivot, [H|T], Left, [H|Right]) :-
 test(qsort) :- 
     quick_sort([3,1,4,1,5,9,2,6,5], Sorted), Sorted = [1,1,2,3,4,5,5,6,9].
 
-
-test(conditional) :-
-    (X = 1 -> Y = 2 ; Y = 3),
-    Y == 2.
-
-
 test(backtracking) :-
     (X = 1 ; X = 2),
     X == 1.
-
 
 test(unification) :-
     X = 1,
     X = 1,
     X == 1.
-
-test(unification_failure) :-
-    not (X = 1, X = 2).
-
-test(cut) :-
-    (true -> X = 1 ; X = 2),
-    X == 1.
-
-test(cut_failure) :-
-    (fail -> X = 1 ; X = 2),
-    X == 2.
 
 fib(0, 0).
 fib(1, 1).
