@@ -20,3 +20,10 @@ route(G) :-
                     ew(c,g,3),
                     ew(c,f,2),
                     ew(g,h,2)],G).
+
+/*
+?- shortest(X).
+X = [h,g,d,a] .
+yes
+?- 
+*/

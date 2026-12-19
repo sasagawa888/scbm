@@ -60,6 +60,6 @@ yes
 ?- test2.
 yes
 ?- measure(test2).
-Elapsed Time=0.016959 (second)  14498014(LIPS)
+Elapsed Time=0.014535 (second)  16916601(LIPS)
 yes
 */

@@ -6,6 +6,11 @@
 :- module(graph,[graph/2,e/2,ed/2,ew/3,edw/3,generate_graph/3,vertex/2,edge/3,adjacent/3,connected/1,strongly_connected/1,
                  complete/1,generate_kn/2,reverse_graph/2,dijkstra/4,scc/2,topsort/2,dag/1]).
 
+
+member(X,[X|_]).
+member(X,[_|Xs]) :-
+    member(X,Xs).
+
 generate_graph(Vs,Es,G) :-
     G = graph(Vs,Es).
 
@@ -59,27 +64,46 @@ path(G,U,V,[U|P]) :-
 
 connected(G) :-
     forall(
-        (vertex(G,U), vertex(G,V)),
+        vertex_pair(G,U,V),
         path(G,U,V,_)
     ).
 
 strongly_connected(G) :-
     forall(
-        (vertex(G,U), vertex(G,V)),
-        (path(G,U,V,_),path(G,V,U,_))
+        vertex_pair(G,U,V),
+        mutual_path(G,U,V)
     ).
 
 %subgraph(G, Vs, SubG).
 
 
 % control
+not(X) :- call(X), !, fail.
+not(_).
+
 forall(P, Q) :-
-    \+ (P, \+ Q).
+    not(counterexample(P,Q)).
+
+counterexample(P,Q) :-
+    call(P),
+    not(Q).
+
+vertex_pair(G,U,V) :-
+    vertex(G,U),
+    vertex(G,V).
+
+distinct_vertices(G,U,V) :-
+    vertex_pair(G,U,V),
+    U \= V.
+
+mutual_path(G,U,V) :-
+    path(G,U,V,_),
+    path(G,V,U,_).
 
 %complete(G).  if G is graph true, else fail. 
 complete(G) :-
     forall(
-        (vertex(G,U), vertex(G,V), U \= V),
+        distinct_vertices(G,U,V),
         adjacent(G,U,V)
     ).
 
