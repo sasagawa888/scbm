@@ -32,7 +32,7 @@ char builtin[BUILTIN_NUMBER][30] = {
     { "is" }, { "edit" }, { "open" }, { "close" }, { "create" }, { "dup" },
     { "delete" }, { "rename" }, { "op" }, { "!" }, { "assert" },
     { "asserta" }, { "assertz" }, { "abolish" }, { "read" }, { "write" },
-    { "display" }, { "put" }, { "get" }, { "get0" }, 
+    { "display" }, { "put" }, { "get" }, { "get0" }, { "call" },
     { "get0_noecho" }, { "nl" }, { "read_string" },
     { "read_line" }, { "reset_op" }, { "skip" }, { "predicate_property" },
     { "tab" }, { "fail" }, { "true" }, { "halt" }, { "abort" },
