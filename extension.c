@@ -118,7 +118,7 @@ int b_n_atom_convert(int arglist, int rest, int th)
     char str2[8], str3[32], str4[ATOMSIZE];
 
     n = length(arglist);
-    if (n != 2)
+    if (n != 2 && !(n == 3 && caddr(arglist) == makeconst("c_string")))
         return NO;
 
     arg1 = deref(car(arglist), th);
@@ -139,7 +139,17 @@ int b_n_atom_convert(int arglist, int rest, int th)
     while (src[pos1] != NUL) {
         s = NULL;
 
-        switch (src[pos1]) {
+        if (n == 3) {
+            // Preserve operator spelling inside a generated C string literal.
+            unsigned char ch = src[pos1];
+            if (ch == '\\' || ch == '"' || ch < 32)
+                snprintf(str2, sizeof(str2), "\\%03o", ch);
+            else {
+                str2[0] = ch;
+                str2[1] = NUL;
+            }
+            s = str2;
+        } else switch (src[pos1]) {
         case ':':  s = "_";   break;
         case '&':  s = "and"; break;
         case '?':  s = "mag"; break;

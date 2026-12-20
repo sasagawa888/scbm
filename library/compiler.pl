@@ -230,10 +230,26 @@ gen_det_exec1([L|Ls]) :-
 
 
 gen_det_exec2(X) :-
-    write('body = '),gen_dyn_elt(X),write(';'),nl,
+    write('body = '),gen_init_goal(X),write(';'),nl,
     write('Jprove_all(body,Jget_sp(th),th);'),!.
 
 
+
+% op/3 requires a constant specifier, not a predicate atom.
+gen_init_goal(op(Weight,Spec,Names)) :- !,
+    write('Jcons(Jmakesys("op"),Jlist3(Jmakeint('),write(Weight),
+    write('),Jmakeconst("'),write(Spec),write('"),'),
+    gen_op_names(Names),write('))').
+gen_init_goal(X) :- gen_dyn_elt(X).
+
+% Creating a predicate with the operator name masks it in the parser.
+gen_op_names([]) :- !, write('NIL').
+gen_op_names([Name|Rest]) :- !,
+    write('Jlistcons('),gen_op_names(Name),write(','),
+    gen_op_names(Rest),write(')').
+gen_op_names(Name) :-
+    n_atom_convert(Name,Literal,c_string),
+    write('Jmakeconst("'),write(Literal),write('")').
 
 spec_to_c(fx,'FX').
 spec_to_c(fy,'FY').

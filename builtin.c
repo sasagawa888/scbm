@@ -1627,8 +1627,7 @@ int b_reconsult(int arglist, int rest, int th)
 
     n = length(arglist);
     ind = makeind("reconsult", n, th);
-    execute_list = NIL;
-	module_flag = 0;
+    module_flag = 0;
     if (n == 1) {
 	compiler_flag = 0;
 	module_flag = 0;
@@ -1661,10 +1660,11 @@ int b_reconsult(int arglist, int rest, int th)
 	open_flag = 1;
 	line = 1;
 	column = 0;
-	// Keep predicates collected so far when compiling a source module.
-	if (!(compiler_flag && module_flag))
+	// Keep predicates and initialization goals collected so far when compiling a source module.
+	if (!(compiler_flag && module_flag)) {
 	    reconsult_list = NIL;
-	execute_list = NIL;
+	    execute_list = NIL;
+	}
 	dynamic_list = NIL;
 	while (1) {
 	  skip:
@@ -1681,7 +1681,10 @@ int b_reconsult(int arglist, int rest, int th)
 		    && car(clause) == makesys("initialization"))
 		    goto skip;
 
-		if (!compiler_flag && car(clause) != makesys("op"))
+		// Replay operator declarations when the compiled object loads.
+		if (compiler_flag && compoundp(clause) && car(clause) == makesys("op"))
+		    execute_list = listcons(copy_heap(clause), execute_list);
+		else if (!compiler_flag && car(clause) != makesys("op"))
 		    execute_list = cons(clause, execute_list);
 		goto skip;
 	    }
