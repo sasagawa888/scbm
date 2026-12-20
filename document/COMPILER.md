@@ -17,6 +17,10 @@ yes
 
 ```
 # Note
+The SCBM compiler allows one explicit cut (`!`) per path through a clause body.
+For example, `(a, ! ; b, !)` is allowed. Both `a, !, b, !` and
+`a, !, (b, ! ; c)` produce a `multiple cuts` error during code generation.
+
 If you are using libraries, and you define a predicate with the same name as one contained in those libraries, a compilation error will occur. In such cases, please rename the predicate.
 
 # Option

@@ -757,11 +757,30 @@ recursive_body(X,H) :-
     functor(X,P,A),
     functor(H,P,A).
 
-% X=body A=arity Mth clause H=Head P=predname V=variant T=count nondet of before
-gen_nondet_body(X,A,M,H,P,V) :-
-    gen_nondet_body1(X,A,M,0,H,P,V,0).
+next_cut(H,C,_) :-
+    C > 0,
+    invoke_error('multiple cuts ',H).
+next_cut(_,C,C1) :-
+    C1 is C+1.
 
-gen_nondet_body1(end_of_body,A,M,N,H,P,V,T) :-
+% Deterministic and tail clauses bypass the nondeterministic generator.
+check_cuts((X,Y),H,C) :- !,
+    check_cuts(X,H,C,C1),
+    check_cuts(Y,H,C1).
+check_cuts((X;Y),H,C) :- !,
+    check_cuts(X,H,C),
+    check_cuts(Y,H,C).
+check_cuts(X,H,C) :-
+    check_cuts(X,H,C,_).
+
+check_cuts(!,H,C,C1) :- !, next_cut(H,C,C1).
+check_cuts(_,_,C,C).
+
+% X=body A=arity Mth clause H=Head P=predname V=variant T=count nondet of before, C=cuts on the current path
+gen_nondet_body(X,A,M,H,P,V) :-
+    gen_nondet_body1(X,A,M,0,H,P,V,0,0).
+
+gen_nondet_body1(end_of_body,A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N,join]),
     write('front = Sfront(pc[th],th);'),nl,
     write('back = Sback(pc[th],th);'),nl,
@@ -774,7 +793,7 @@ gen_nondet_body1(end_of_body,A,M,N,H,P,V,T) :-
     write('goto loop;'),nl.
 
 % disjunction
-gen_nondet_body1((X;Y),A,M,N,H,P,V,T) :-
+gen_nondet_body1((X;Y),A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N,join]),
     gen_nondet_obj(P,A,M,N,T),
     gen_pack_pointer(V,0),
@@ -786,18 +805,18 @@ gen_nondet_body1((X;Y),A,M,N,H,P,V,T) :-
     write('switch(clause){'),nl,
     write('case(0):'),nl,
     write('Sinc_choice(th);'),nl,
-    gen_disj_body(X,A,M,N,H,P,V,0),
+    gen_disj_body(X,A,M,N,H,P,V,0,C),
     write('case(1):'),nl,
     write('Sinc_choice(th);'),nl,
     N2 is N+100,
-    gen_disj_body(Y,A,M,N2,H,P,V,0),
+    gen_disj_body(Y,A,M,N2,H,P,V,0,C),
     write('default: goto allfail;'),nl,
     write('}'),nl,
-    gen_nondet_body1(end_of_body,A,M,N1,H,P,V,T).
+    gen_nondet_body1(end_of_body,A,M,N1,H,P,V,T,C).
 
 
 % nondet predicate
-gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
+gen_nondet_body1((X,Y),A,M,N,H,P,V,T,C) :-
     n_property(X,predicate),
     X =.. [Pred|Args],
     functor(X,_,Arity),
@@ -814,20 +833,21 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     write('clause = Sget_choice(th);'),nl,
     write('arglist = Sget_arg(th);'),nl,
     write('goto '),gen_goto([Pred,Arity]),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V,T1).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T1,C).
 
 % fail
-gen_nondet_body1((fail,Y),A,M,N,H,P,V,T) :-
+gen_nondet_body1((fail,Y),A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N,join]),
     gen_det_obj(P,A,M,N),
     N1 is N+1,
     write('goto '),gen_goto([P,A,M,N1,join]),
     gen_label([P,A,M,N]),
     write('goto failse;'),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T,C).
 
 % cut
-gen_nondet_body1((!,Y),A,M,N,H,P,V,T) :-
+gen_nondet_body1((!,Y),A,M,N,H,P,V,T,C) :-
+    next_cut(H,C,C1),
     gen_label([P,A,M,N,join]),
     gen_det_obj(P,A,M,N),
     N1 is N+1,
@@ -835,11 +855,11 @@ gen_nondet_body1((!,Y),A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N]),
     gen_unpack_pointer(V,0),
     write('pc[th] = Scut(pc[th],th); goto loop;'),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T,C1).
 
 
 % call 
-gen_nondet_body1((call(X),Y),A,M,N,H,P,V,T) :-
+gen_nondet_body1((call(X),Y),A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N,join]),
     gen_nondet_body_argument(X,V),
     gen_nondet_obj(P,A,M,N,T),
@@ -850,7 +870,7 @@ gen_nondet_body1((call(X),Y),A,M,N,H,P,V,T) :-
     gen_unpack_pointer(V,0),
     gen_call_dispatch,
     T1 is T+1,
-    gen_nondet_body1(Y,A,M,N1,H,P,V,T1).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T1,C).
 
 % Restore bindings before Jderef copies the goal for the next solution.
 gen_call_dispatch :-
@@ -886,7 +906,7 @@ gen_call_dispatch :-
 
 
 % builtin
-gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
+gen_nondet_body1((X,Y),A,M,N,H,P,V,T,C) :-
     n_property(X,builtin),
     X =.. [Pred|Args],
     gen_label([P,A,M,N,join]),
@@ -901,10 +921,10 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     n_findatom(Pred,builtin,Num),
     write('subr_number = '),write(Num),write(';'),nl,
     gen_nondet_builtin_call(X),
-    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T,C).
 
 % det tail
-gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
+gen_nondet_body1((X,Y),A,M,N,H,P,V,T,C) :-
     functor(X,Pred,Arity),
     (type(Pred,Arity,det);type(Pred,Arity,tail)),
     X =.. [Pred|Args],
@@ -921,11 +941,11 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     write('if(Jcallsubr(subr_number,Jderef(arglist,th),NIL,th) == YES)'),nl,
     write('goto success;'),nl,
     write('else goto failse;'),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T,C).
 
 
 % dyn dynamic
-gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
+gen_nondet_body1((X,Y),A,M,N,H,P,V,T,C) :-
     functor(X,Pred,Arity),
     type(Pred,Arity,dyn),
     X =.. [Pred|Args],
@@ -949,12 +969,13 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T) :-
     write('if(Junify(arglist,Jcdr(Jnth(dyn_pred,Sget_choice(th))),th) == YES)'),nl,
     write('goto success;'),nl,
     write('goto '),gen_goto([P,A,M,N,backtrack]),
-    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T,C).
 
+gen_nondet_body1((X,Y),A,M,N,H,P,V,T,C) :-
+    invoke_error('undefined predicate ',X).
 
-
-gen_nondet_body1(X,A,M,N,H,P,V,T) :-
-    gen_nondet_body1((X,end_of_body),A,M,N,H,P,V,T).
+gen_nondet_body1(X,A,M,N,H,P,V,T,C) :-
+    gen_nondet_body1((X,end_of_body),A,M,N,H,P,V,T,C).
 
 gen_label([P|Xs]) :-
     n_atom_convert(P,P1),
@@ -1090,7 +1111,7 @@ gen_disj_det_obj(P,A,M,N,D) :-
 
 
 
-gen_disj_body(end_of_body,A,M,N,H,P,V,D) :-
+gen_disj_body(end_of_body,A,M,N,H,P,V,D,C) :-
     gen_label([P,A,M,N,D,join]),
     write('front = Sfront(pc[th],th);'),nl,
     write('back = Sback(pc[th],th);'),nl,
@@ -1102,7 +1123,7 @@ gen_disj_body(end_of_body,A,M,N,H,P,V,D) :-
     write('goto loop;'),nl.
 
 % nondet predicate
-gen_disj_body((X,Y),A,M,N,H,P,V,D) :-
+gen_disj_body((X,Y),A,M,N,H,P,V,D,C) :-
     n_property(X,predicate),
     X =.. [Pred|Args],
     functor(X,_,Arity),
@@ -1118,20 +1139,21 @@ gen_disj_body((X,Y),A,M,N,H,P,V,D) :-
     write('clause = Sget_choice(th);'),nl,
     write('arglist = Sget_arg(th);'),nl,
     write('goto '),gen_goto([Pred,Arity]),nl,
-    gen_disj_body(Y,A,M,N,H,P,V,D1).
+    gen_disj_body(Y,A,M,N,H,P,V,D1,C).
 
 % fail
-gen_disj_body((fail,Y),A,M,N,H,P,V,D) :-
+gen_disj_body((fail,Y),A,M,N,H,P,V,D,C) :-
     gen_label([P,A,M,N,D,join]),
     gen_disj_det_obj(P,A,M,N,D),
     D1 is D+1,
     write('goto '),gen_goto([P,A,M,N,D1,join]),
     gen_label([P,A,M,N,D]),
     write('goto failse;'),nl,
-    gen_disj_body(Y,A,M,N,H,P,V,D1).
+    gen_disj_body(Y,A,M,N,H,P,V,D1,C).
 
 % cut
-gen_disj_body((!,Y),A,M,N,H,P,V,D) :-
+gen_disj_body((!,Y),A,M,N,H,P,V,D,C) :-
+    next_cut(H,C,C1),
     gen_label([P,A,M,N,D,join]),
     gen_disj_det_obj(P,A,M,N,D),
     D1 is D+1,
@@ -1139,11 +1161,11 @@ gen_disj_body((!,Y),A,M,N,H,P,V,D) :-
     gen_label([P,A,M,N,D]),
     gen_unpack_pointer(V,0),
     write('pc[th] = Scut(pc[th],th); goto loop;'),nl,
-    gen_disj_body(Y,A,M,N,H,P,V,D1).
+    gen_disj_body(Y,A,M,N,H,P,V,D1,C1).
 
 
 % call  
-gen_disj_body((call(X),Y),A,M,N,H,P,V,D) :-
+gen_disj_body((call(X),Y),A,M,N,H,P,V,D,C) :-
     gen_label([P,A,M,N,D,join]),
     gen_nondet_body_argument(X,V),
     gen_disj_nondet_obj(P,A,M,N,D),
@@ -1153,12 +1175,12 @@ gen_disj_body((call(X),Y),A,M,N,H,P,V,D) :-
     gen_label([P,A,M,N,D]),
     gen_unpack_pointer(V,0),
     gen_call_dispatch,
-    gen_disj_body(Y,A,M,N,H,P,V,D1).
+    gen_disj_body(Y,A,M,N,H,P,V,D1,C).
 
 
 
 % builtin
-gen_disj_body((X,Y),A,M,N,H,P,V,D) :-
+gen_disj_body((X,Y),A,M,N,H,P,V,D,C) :-
     n_property(X,builtin),
     X =.. [Pred|Args],
     gen_label([P,A,M,N,D,join]),
@@ -1174,10 +1196,10 @@ gen_disj_body((X,Y),A,M,N,H,P,V,D) :-
     write('if(Jcallsubr(subr_number,Jderef(arglist,th),NIL,th) == YES){'),nl,
     write('goto success;}'),nl,
     write('else goto failse;'),nl,
-    gen_disj_body(Y,A,M,N,H,P,V,D1).
+    gen_disj_body(Y,A,M,N,H,P,V,D1,C).
 
 % det tail
-gen_disj_body((X,Y),A,M,N,H,P,V,D) :-
+gen_disj_body((X,Y),A,M,N,H,P,V,D,C) :-
     functor(X,Pred,Arity),
     (type(Pred,Arity,det);type(Pred,Arity,tail)),
     X =.. [Pred|Args],
@@ -1194,11 +1216,14 @@ gen_disj_body((X,Y),A,M,N,H,P,V,D) :-
     write('if(Jcallsubr(subr_number,Jderef(arglist,th),NIL,th) == YES)'),nl,
     write('goto success;'),nl,
     write('else goto failse;'),nl,
-    gen_disj_body(Y,A,M,N,H,P,V,D1).
+    gen_disj_body(Y,A,M,N,H,P,V,D1,C).
 
 
-gen_disj_body(X,A,M,N,H,P,V,D) :-
-    gen_disj_body((X,end_of_body),A,M,N,H,P,V,D).
+gen_disj_body((X,_),_,_,_,_,_,_,_,_) :-
+    invoke_error('undefined predicate ',X).
+
+gen_disj_body(X,A,M,N,H,P,V,D,C) :-
+    gen_disj_body((X,end_of_body),A,M,N,H,P,V,D,C).
 
 
 
@@ -1249,6 +1274,7 @@ gen_det_clause1([C|Cs],A,M) :-
 
 
 gen_a_det_clause((Head :- Body),A,M) :-
+    check_cuts(Body,Head,0),
 	gen_head(Head),
     gen_det_body(Body).
 
@@ -1955,6 +1981,7 @@ gen_tail_clause1([C|Cs],A,M) :-
 
 gen_a_tail_clause((Head :- Body),A,_) :-
     !,
+    check_cuts(Body,Head,0),
     gen_head(Head),
     gen_tail_clause_body(Head,Body,A).
 gen_a_tail_clause(Head,_,_) :-
