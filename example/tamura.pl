@@ -32,7 +32,7 @@ primes(N) :- nat(N),prime(N).
 
 %?- primes(N).
 /*
-?- [-'tests/tamura.pl'].
+?- [-'example/tamura.pl'].
 yes
 ?- primes(N).
 N = s(s(0)) ;
@@ -67,7 +67,7 @@ path(U, V, L, [A|P]) :-
 path_find(U, V, P) :- path(U, V, [U], P).
 
 /*
-?- [-'tests/tamura.pl'].
+?- [-'example/tamura.pl'].
 yes
 ?- path_find(v1, v5, P).
 P = [a1,a2,a5] .
@@ -137,7 +137,7 @@ instr_args([A|Args]) :-
     instr_args(Args).
 
 /*
-?- [-'tests/tamura.pl'].
+?- [-'example/tamura.pl'].
 yes
 ?- c(a = x + y + 123).
         LEA     GR1,123

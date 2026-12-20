@@ -2749,6 +2749,7 @@ int b_retractall(int arglist, int rest, int th)
 
 	    if (unify(arg1, clause, th) == NO)
 		new_clauses = cons(clause, new_clauses);
+	    unbind(save2, th);
 	}
 	if (atom_predicate_p(arg1))
 	    SET_CAR(clause, listreverse(new_clauses));
@@ -2760,7 +2761,6 @@ int b_retractall(int arglist, int rest, int th)
 	    SET_CAR(car(cadr(arg1)), listreverse(new_clauses));
 
 	wp[th] = save1;
-	sp[th] = save2;
 	if (prove_all(rest, sp[th], th) == YES)
 	    return (YES);
 	else
