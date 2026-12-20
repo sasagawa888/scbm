@@ -24,7 +24,11 @@ The argument of `call/1` must be a single simple goal. Conjunctions and disjunct
 
 ## `not/1`
 
-The argument of `not/1` must be a single simple goal. Conjunctions and disjunctions are not permitted.
+The argument of `not/1` must be a single simple goal. Conjunctions and disjunctions are not permitted.　
+
+Note that `not/1` differs from negation in classical logic.
+
+`\+` is not permitted.
 
 ## Nested Disjunctions
 

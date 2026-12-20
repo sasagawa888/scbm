@@ -427,11 +427,11 @@ test(compound) :-
     compound(a(1, 2, 3)),
     compound(some_functor(a)),
     compound(foo(bar(_))), 
-    \+ compound(42),        
-    \+ compound('hello'),  
-    \+ compound([]), 
+    not(compound(42)),
+    not(compound('hello')),
+    not(compound([])),
     compound([1, 2, 3]), 
-    \+ compound(_).
+    not(compound(_)).
 
 test(atom_codes) :-
     atom_codes('hello', Codes1), 

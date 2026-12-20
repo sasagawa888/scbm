@@ -5,6 +5,9 @@ check_file(FileName).
 */
 :- module(checker,[check_file/1,check_file/2]).
 
+not(X) :- call(X), !, fail.
+not(_).
+
 check_file(F,full) :-
     reconsult(F),
     (check;true).
@@ -183,8 +186,8 @@ get_body_variable(X,V) :-
 
 single_variable(Xs, X) :-
     select(X, Xs, Rest),
-    \+ n_compiler_anonymous(X),
-    \+ member(X, Rest).
+    not(n_compiler_anonymous(X)),
+    not(member(X, Rest)).
 
         
 flatten([],[]).

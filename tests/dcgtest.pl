@@ -1,3 +1,5 @@
+:- use_module(stdlib).
+
 :- use_module(dcg).
 
 t1 :- phrase(([a],[b]), [a,b]).
@@ -9,9 +11,9 @@ branch --> ([a] -> [b] ; [c]).
 t5 :- phrase(branch, [a,b,d], [d]).
 t6 :- phrase(branch, [c]).
 % A failed Then must not retry Else or another solution of the condition.
-t7 :- \+(phrase(([a] -> [b] ; [a]), [a])).
+t7 :- not(phrase(([a] -> [b] ; [a]), [a])).
 first_choice --> (([a];[]) -> [a] ; []).
-t8 :- \+(phrase(first_choice, [a])).
+t8 :- not(phrase(first_choice, [a])).
 % The condition's cut must leave the enclosing alternative available.
 t9 :- phrase((([a] -> [b] ; [c]);[a]), [a]).
 same_pair --> ([X] -> [X] ; []).

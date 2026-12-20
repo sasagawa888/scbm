@@ -19,6 +19,9 @@
                 perm_even/2,perm_odd/2,groupe_prod/3,perm_expt/3,perm_conj/3,
                 groupe_create/2,p/2]).
 
+not(X) :- call(X), !, fail.
+not(_).
+
 % infix notation
 :- op(700,xfx,[isl,ism,isq,isg]).
 Z isl X + Y :- union(X,Y,Z).
@@ -49,7 +52,7 @@ union(X,Y,Z1) :-
 
 union1([], L, L).
 union1([X|Xs], L, [X|Ys]) :- 
-    \+ member(X, L),
+    not(member(X, L)),
     union1(Xs, L, Ys).
 union1([X|Xs], L, Ys) :- 
     member(X, L), 
@@ -64,7 +67,7 @@ intersection1([X|Xs], L, [X|Ys]) :-
     member(X, L), 
     intersection1(Xs, L, Ys).
 intersection1([X|Xs], L, Ys) :- 
-    \+ member(X, L), 
+    not(member(X, L)),
     intersection1(Xs, L, Ys).
 
 difference(X,Y,Z1) :-
@@ -73,7 +76,7 @@ difference(X,Y,Z1) :-
 
 difference1([], _, []).
 difference1([X|Xs], L, [X|Ys]) :- 
-    \+ member(X, L), 
+    not(member(X, L)),
     difference1(Xs, L, Ys).
 difference1([X|Xs], L, Ys) :- 
     member(X, L), 
@@ -106,7 +109,11 @@ permutation(List, [Elem|Perm]) :-
 
 % control
 forall(P, Q) :-
-    \+ (P, \+ Q).
+    not(forall_counterexample(P, Q)).
+
+forall_counterexample(P, Q) :-
+    call(P),
+    not(Q).
 
 
 % topology 

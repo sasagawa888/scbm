@@ -1,3 +1,5 @@
+:- use_module(stdlib).
+
 % codes from Dr. iidaka's book
 
 :- use_module(math).
@@ -276,7 +278,11 @@ for_any(P,Q).
 */
 
 for_any(P, Q) :-
-    \+ (P, \+ Q).
+    not(for_any_counterexample(P, Q)).
+
+for_any_counterexample(P, Q) :-
+    call(P),
+    not(Q).
 
 %p195
 smallbag(X,P,_) :-

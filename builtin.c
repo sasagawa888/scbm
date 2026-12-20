@@ -222,7 +222,6 @@ void init_builtin(void)
     defbuiltin("initialization", b_initialization, 1);
     defbuiltin("subsumes_term", b_subsumes_term, 2);
     defbuiltin("version", b_version, 1);
-    definfix("\\+", b_not, 850, FY);
 
     //-----Distributed parallel
     defbuiltin("dp_create", b_dp_create, 1);

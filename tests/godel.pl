@@ -1,3 +1,5 @@
+:- use_module(stdlib).
+
 /*
 Godel incompleteness 
 Inspired by Chaitin’s Lisp code, I expressed a similar idea in Prolog.
@@ -5,7 +7,7 @@ Inspired by Chaitin’s Lisp code, I expressed a similar idea in Prolog.
 
 provable(G) :- call(G).
 
-unprovable(G) :- \+ call(G).
+unprovable(G) :- not(call(G)).
 
 call2(X,Y) :-
     P =.. [X,Y],

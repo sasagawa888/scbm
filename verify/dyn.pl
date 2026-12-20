@@ -1,3 +1,5 @@
+:- use_module(stdlib).
+
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
 % dynamic_stress.pl
 %%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%
@@ -311,7 +313,7 @@ first_dyn1(X) :-
 check_dyn1(X, yes) :-
     first_dyn1(X).
 check_dyn1(X, no) :-
-    \+ dyn1(X).
+    not(dyn1(X)).
 
 test_if_dyn(R1, R2) :-
     reset_dyn,
