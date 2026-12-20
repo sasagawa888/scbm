@@ -1661,7 +1661,9 @@ int b_reconsult(int arglist, int rest, int th)
 	open_flag = 1;
 	line = 1;
 	column = 0;
-	reconsult_list = NIL;
+	// Keep predicates collected so far when compiling a source module.
+	if (!(compiler_flag && module_flag))
+	    reconsult_list = NIL;
 	execute_list = NIL;
 	dynamic_list = NIL;
 	while (1) {
