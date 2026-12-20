@@ -1,21 +1,25 @@
-%?-data(X),rna_amino(X,Y).
-%X   = [a,u,g,c,g,c,a,a,u,g,u,g,u,a,a],
-%Y   = [begin,arg,asn,val,end]
-%yes
+/*
+?- test(X).
+X = [begin,arg,asn,val,end] .
+yes
+?- 
 
-%?-rna_amino(X,[begin,arg,asn,val,end]).
-%X   = [a,u,g,c,g,u,a,a,u,g,u,u,u,a,a]
-%yes
+?-rna_amino(X,[begin,arg,asn,val,end]).
+X   = [a,u,g,c,g,u,a,a,u,g,u,u,u,a,a]
+yes
  
 
-%?-dna_rna([t,t,g,c,g,a,t],X).
-%X   = [a,a,c,g,c,u,a]
-%yes
+?-dna_rna([t,t,g,c,g,a,t],X).
+X   = [a,a,c,g,c,u,a]
+%es
  
 
-%?- make_dna([arg,asn,val],X).
-%X   = [[g,c],[c,g],[a,t],[t,a],[t,a],[a,t],[c,g],[a,t],[a,t]]
-%yes
+?- make_dna([arg,asn,val],X).
+X   = [[g,c],[c,g],[a,t],[t,a],[t,a],[a,t],[c,g],[a,t],[a,t]]
+yes
+*/
+
+test(X) :- data(Y),rna_amino(Y,X).
 
 
 %Convert DNA code to amino acid name.

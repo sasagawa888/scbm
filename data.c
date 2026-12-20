@@ -2269,7 +2269,7 @@ int unify_nil(int x, int th)
         x1 = deref(x, th);
 
         if (atom_variable_p(x1)) {
-            SET_CAR(x, NIL);
+            bindsym(x1, NIL, th);
             return YES;
         }
 
