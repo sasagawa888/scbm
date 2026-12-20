@@ -862,6 +862,14 @@ gen_nondet_body1((call(X),Y),A,M,N,H,P,V,T) :-
     write('case(TAIL):'),nl,
     write('if(Jcallsubr(Jget_pred(callpred),Jget_arg(callpred),NIL,th)==YES) goto success;'),nl,
     write('else goto failse;'),nl,
+    write('case(DYN):'),nl,
+    write('Srelease(th);'),nl,
+    write('Sinc_choice(th);'),nl,
+    write('if(Jlength(dyn_pred) < Sget_choice(th))'),nl,
+    write('goto allfail;'),nl,
+    write('if(Junify(arglist,Jcdr(Jnth(dyn_pred,Sget_choice(th))),th) == YES)'),nl,
+    write('goto success;'),nl,
+    write('goto '),gen_goto([P,A,M,N,backtrack]),
     write('}'),nl,
     gen_nondet_body1(Y,A,M,N1,H,P,V,T).
 
