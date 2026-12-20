@@ -33,3 +33,7 @@ Note that `not/1` differs from negation in classical logic.
 ## Nested Disjunctions
 
 SCBM-Prolog does not permit nested disjunctions. In a disjunction `(A ; B)`, neither `A` nor `B` may contain another disjunction.
+
+## module
+
+A module cannot reference other modules. Each module must be independent.
