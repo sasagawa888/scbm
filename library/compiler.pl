@@ -547,8 +547,7 @@ gen_SCBM_function :-
     write('int arg1,arg2,arg3,arg4,arg5,aeg6,arg7,arg8,arg9,arg10,subr_number,front,back,i,callpred,callprop,dyn_pred'),
     gen_all_variable,write(';'),nl,
     write('int body[50][THREADSIZE], body1[50][THREADSIZE];'),nl,
-    write('pc[th] = 0; lp[th] = 0; op[th] = 0;'),nl,
-    write('if(!call_flag[th]) proof[th] = 0;'),nl,
+    write('if(!call_flag[th]){pc[th] = 0; lp[th] = 0; op[th] = 0; proof[th] = 0;}'),nl,
     gen_pred_switch,
     write('loop:'),nl,
     write('if(pc[th] == NIL) goto success;'),nl,
@@ -843,12 +842,19 @@ gen_nondet_body1((!,Y),A,M,N,H,P,V,T) :-
 gen_nondet_body1((call(X),Y),A,M,N,H,P,V,T) :-
     gen_label([P,A,M,N,join]),
     gen_nondet_body_argument(X,V),
-    gen_det_obj(P,A,M,N),
+    gen_nondet_obj(P,A,M,N,T),
     gen_pack_pointer(V,0),
     N1 is N+1,
     write('goto '),gen_goto([P,A,M,N1,join]),
     gen_label([P,A,M,N]),
     gen_unpack_pointer(V,0),
+    gen_call_dispatch,
+    T1 is T+1,
+    gen_nondet_body1(Y,A,M,N1,H,P,V,T1).
+
+% Restore bindings before Jderef copies the goal for the next solution.
+gen_call_dispatch :-
+    write('if(Sget_choice(th) == 0) Sset_state(th); else Srelease(th);'),nl,
     write('callpred = Jderef(arglist,th);'),nl,
     write('callprop = Jget_prop(callpred);'),nl,
     write('switch(callprop){'),nl,
@@ -860,19 +866,23 @@ gen_nondet_body1((call(X),Y),A,M,N,H,P,V,T) :-
     write('case(BUILTIN):'),nl,
     write('case(DET):'),nl,
     write('case(TAIL):'),nl,
-    write('if(Jcallsubr(Jget_pred(callpred),Jget_arg(callpred),NIL,th)==YES) goto success;'),nl,
-    write('else goto failse;'),nl,
-    write('case(DYN):'),nl,
-    write('Srelease(th);'),nl,
+    write('if(Sget_choice(th) != 0) goto allfail;'),nl,
     write('Sinc_choice(th);'),nl,
-    write('if(Jlength(dyn_pred) < Sget_choice(th))'),nl,
+    write('if(Jcallsubr(Jget_pred(callpred),Jget_arg(callpred),NIL,th)==YES) goto success;'),nl,
     write('goto allfail;'),nl,
-    write('if(Junify(arglist,Jcdr(Jnth(dyn_pred,Sget_choice(th))),th) == YES)'),nl,
-    write('goto success;'),nl,
-    write('goto '),gen_goto([P,A,M,N,backtrack]),
+    write('case(DYN):'),nl,
+    write('arglist = Jget_arg(callpred);'),nl,
+    write('dyn_pred = Jclause_with_arity(Jget_pred(callpred),Jlength(arglist));'),nl,
+    write('for(i=Sget_choice(th); i>0 && dyn_pred!=NIL; --i) dyn_pred=Jcdr(dyn_pred);'),nl,
+    write('while(dyn_pred != NIL){'),nl,
+    write('Sinc_choice(th);'),nl,
+    write('if(Junify(arglist,Jget_arg(Jcar(dyn_pred)),th) == YES) goto success;'),nl,
+    write('Srelease(th);'),nl,
+    write('dyn_pred = Jcdr(dyn_pred);'),nl,
+    write('arglist = Jget_arg(Jderef(Sget_arg(th),th));'),nl,
     write('}'),nl,
-    gen_nondet_body1(Y,A,M,N1,H,P,V,T).
-
+    write('default: goto allfail;'),nl,
+    write('}'),nl.
 
 
 % builtin
@@ -1136,26 +1146,13 @@ gen_disj_body((!,Y),A,M,N,H,P,V,D) :-
 gen_disj_body((call(X),Y),A,M,N,H,P,V,D) :-
     gen_label([P,A,M,N,D,join]),
     gen_nondet_body_argument(X,V),
-    gen_disj_det_obj(P,A,M,N,D),
+    gen_disj_nondet_obj(P,A,M,N,D),
     gen_pack_pointer(V,0),
     D1 is D+1,
     write('goto '),gen_goto([P,A,M,N,D1,join]),
     gen_label([P,A,M,N,D]),
     gen_unpack_pointer(V,0),
-    write('callpred = Jderef(arglist,th);'),nl,
-    write('callprop = Jget_prop(callpred);'),nl,
-    write('switch(callprop){'),nl,
-    write('case(NONDET):'),nl,
-    write('call_flag = 1;'),nl,
-    write('pc[th] = Jcallsubr(Jget_pred(callpred),Jget_arg(callpred),NIL,th);'),nl,
-    write('call_flag = 0;'),nl,
-    write('goto loop;'),nl,
-    write('case(BUILTIN):'),nl,
-    write('case(DET):'),nl,
-    write('case(TAIL):'),nl,
-    write('if(Jcallsubr(Jget_pred(callpred),Jget_arg(callpred),NIL,th)==YES) goto success;'),nl,
-    write('else goto failse;'),nl,
-    write('}'),nl,
+    gen_call_dispatch,
     gen_disj_body(Y,A,M,N,H,P,V,D1).
 
 
