@@ -69,7 +69,7 @@ set(N,[L|Ls],X,[L|Y]) :-
     set(N1,Ls,X,Y).
 
 state(S,P,T) :-
-    P1 is P*2,
+    P1 is P*2-1,
     tab(P1),
     write(S),nl,
     write(T),nl.

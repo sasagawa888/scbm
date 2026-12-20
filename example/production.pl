@@ -8,6 +8,8 @@ yes
 |
 */
 
+:- use_module(stdlib).
+
 reaction(X,Y) :-
     rule(X,Y).
 

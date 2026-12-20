@@ -2209,13 +2209,13 @@ int unify_var(int x, int y, int th)
         return YES;
     }
 
-    /* Handle the atom-variable case.
-       Preserve the original unification behavior. */
+    /* Trail the unbound endpoint without overwriting an existing alias. */
     if (atom_variable_p(x)) {
         x1 = deref1(x, th);
 
         if (variablep(x1)) {
-            SET_CAR(x, y);
+            if (x1 != y)
+                bindsym(x1, y, th);
             return YES;
         } else {
             variant[y - cell_size][th] = x1;

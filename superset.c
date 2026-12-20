@@ -351,6 +351,8 @@ int b_findall(int arglist, int rest, int th)
 	nonfree_list = NIL;
 	prove_all(goal, sp[th], th);
 
+	/* Compiled goals can leave bindings after the last solution. */
+	unbind(save2, th);
 	unify(arg3, listreverse(cdar(bag_list)), th);
 	if (prove_all(rest, sp[th], th) == YES)
 	    return (YES);

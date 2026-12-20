@@ -1,5 +1,5 @@
 %one-stroke
-
+:- use_module(list).
 
 root(a,b,ab).
 root(b,c,bc).

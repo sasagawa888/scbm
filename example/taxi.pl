@@ -7,7 +7,7 @@ Y = 12
 Z = [[1,12],[9,10]]
 yes
 */
-
+:- use_module(stdlib).
 
 i(X,Y) :- length(L,Y),count(L,X).
 

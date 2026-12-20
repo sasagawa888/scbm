@@ -3,6 +3,7 @@
  */
  
  %https://tamura70.gitlab.io/web-prolog/intro/nat.html
+ :- use_module(stdlib).
  
 nat(0).
 nat(s(X)) :- nat(X).
@@ -27,11 +28,13 @@ df(s(s(M)), N) :- dnd(s(s(M)), N), df(s(M), N).
 
 dnd(M, N) :- quot(N, M, _, s(_)).
 
-%?- nat(N), prime(N).
+primes(N) :- nat(N),prime(N).
+
+%?- primes(N).
 /*
 ?- [-'tests/tamura.pl'].
 yes
-?- nat(N),prime(N).
+?- primes(N).
 N = s(s(0)) ;
 N = s(s(s(0))) ;
 N = s(s(s(s(s(0))))) ;
