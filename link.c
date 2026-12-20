@@ -4,7 +4,7 @@
 #include "scbm.h"
 
 
-typedef void (*tpred)(char *, int (*pred)(int, int));
+typedef void (*tpred)(char *, int (*pred)(int, int, int), int, int);
 typedef void (*tuser)(char *, int (*user)(int, int), int weight, int spec);
 
 
@@ -13,8 +13,78 @@ char *get_name(int x)
     return (GET_NAME(x));
 }
 
-// cppcheck-suppress resourceLeak
-void dynamic_link(int x)
+struct object {
+    void *handle;
+    struct object *next;
+};
+
+static struct object *current, *retired;
+static int registering_library;
+int linked_atoms = NIL;
+
+/* Shadow an existing library atom without overwriting its function pointer. */
+int compiled_atom(char *name)
+{
+    int index = hash(name);
+    int atom = getatom(name, COMP, index);
+    if (atom && memq(atom, linked_atoms) != registering_library)
+        return atom;
+    atom = addatom(name, COMP, index);
+    if (!registering_library)
+        linked_atoms = cons(atom, linked_atoms);
+    return atom;
+}
+
+static int unloaded(int args, int rest, int th)
+{
+    return NO;
+}
+
+static void remove_entries(int *head, int atom, int (*key)(int))
+{
+    int prev = NIL;
+    for (int node = *head; node != NIL; node = cdr(node)) {
+        if (key(node) != atom)
+            prev = node;
+        else if (prev == NIL)
+            *head = cdr(node);
+        else
+            SET_CDR(prev, cdr(node));
+    }
+}
+
+static int builtin_atom(int node) { return cadr(car(node)); }
+static int operator_atom(int node) { return caddr(car(node)); }
+
+static void retire_object(void)
+{
+    while (linked_atoms != NIL) {
+        int atom = car(linked_atoms);
+        linked_atoms = cdr(linked_atoms);
+        SET_SUBR(atom, unloaded); /* Already parsed goals may still refer to it. */
+        remove_entries(&builtins, atom, builtin_atom);
+        remove_entries(&op_list, atom, operator_atom);
+        remove_entries(&cell_hash_table[hash(GET_NAME(atom))], atom, car);
+    }
+    if (current) {
+        current->next = retired;
+        retired = current;
+        current = NULL;
+    }
+}
+
+/* consult/1 can run in the continuation of compiled code. */
+void close_retired_objects(void)
+{
+    while (retired) {
+        struct object *old = retired;
+        retired = old->next;
+        dlclose(old->handle);
+        free(old);
+    }
+}
+
+void dynamic_link(int x, int library)
 {
     char str[256] = { "./" };
     void *hmod;
@@ -37,23 +107,12 @@ void dynamic_link(int x)
     else
 	strcat(str, GET_NAME(x));
 
-    /*
-    hmod = dlopen(str, RTLD_LAZY);
-    if (hmod == NULL) {
-	exception(SYSTEM_ERR, makestr("load"), x, 0);
+    hmod = dlopen(str, RTLD_NOW | RTLD_LOCAL);
+    if (!hmod) {
+        fprintf(stderr, "dlopen error: %s\n", dlerror());
+        exception(SYSTEM_ERR, makestr("load"), x, 0);
+        return;
     }
-    */
-    dlerror();  /* 古いエラー状態をクリア */
-
-hmod = dlopen(str, RTLD_NOW | RTLD_LOCAL);
-
-if (hmod == NULL) {
-    const char *err = dlerror();
-    fprintf(stderr, "dlopen error: %s\n",
-            err != NULL ? err : "unknown error");
-    exception(SYSTEM_ERR, makestr("load"), x, 0);
-}
-
     init_f0 = dlsym(hmod, "init0");
     init_f1 = dlsym(hmod, "init1");
     init_f2 = dlsym(hmod, "init2");
@@ -66,6 +125,25 @@ if (hmod == NULL) {
     init_deftinfix = dlsym(hmod, "init_deftinfix");
     init_tpredicate = dlsym(hmod, "init_tpredicate");
     init_declare = dlsym(hmod, "init_declare");
+
+    if (!init_f0 || !init_f1 || !init_f2 || !init_f3 || !init_f4 ||
+        !init_f5 || !init_f6 || !init_f7 || !init_deftpred ||
+        !init_deftinfix || !init_tpredicate || !init_declare) {
+        dlclose(hmod);
+        exception(SYSTEM_ERR, makestr("load"), x, 0);
+        return;
+    }
+    if (!library) {
+        struct object *next = malloc(sizeof(*next));
+        if (!next) {
+            dlclose(hmod);
+            exception(RESOURCE_ERR, makestr("load"), x, 0);
+            return;
+        }
+        next->handle = hmod;
+        retire_object();
+        current = next;
+    }
 
     /* Older compiled modules only use the regular dereference entry. */
     void (*init_tail)(int (*)(int, int)) = dlsym(hmod, "init_deref_tail");
@@ -217,7 +295,9 @@ if (hmod == NULL) {
 
     init_deftpred((tpred) defcompiled);
     init_deftinfix((tuser) definfixcomp);
+    registering_library = library;
     init_tpredicate();
+    registering_library = 0;
     init_declare();
     link_flag = 1;
     return;

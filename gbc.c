@@ -94,6 +94,9 @@ void gbcmark(void)
 
     //mark listing-list
     markcell(predicates);
+    markcell(builtins);
+    markcell(op_list);
+    markcell(linked_atoms);
 
     //mark cells chained by symbol hash table
     for (i = 0; i < HASHTBSIZE; i++)

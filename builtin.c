@@ -1564,9 +1564,10 @@ int b_consult(int arglist, int rest, int th)
 	//object file ex "foo.o"
 	n = strlen(GET_NAME(arg1));
 	strcpy(str, GET_NAME(arg1));
-	if (str[n - 1] == 'o' && str[n - 2] == '.') {
-	    dynamic_link(arg1);
+	if (n >= 2 && str[n - 1] == 'o' && str[n - 2] == '.') {
+	    fclose(GET_PORT(input_stream));
 	    input_stream = save;
+	    dynamic_link(arg1, 0);
 	    goto exit;
 	}
 
@@ -1650,9 +1651,11 @@ int b_reconsult(int arglist, int rest, int th)
 	//object file ex "foo.o"
 	n = strlen(GET_NAME(arg1));
 	strcpy(str, GET_NAME(arg1));
-	if (str[n - 1] == 'o' && str[n - 2] == '.') {
-	    dynamic_link(arg1);
+	if (n >= 2 && str[n - 1] == 'o' && str[n - 2] == '.') {
+	    fclose(GET_PORT(input_stream));
 	    input_stream = save;
+	    dynamic_link(arg1, module_flag);
+	    module_flag = 0;
 	    goto exit;
 	}
 

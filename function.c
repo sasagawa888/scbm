@@ -444,7 +444,7 @@ void defcompiled(char *name, int (*func)(int, int, int), int arity,
 {
     int atom;
 
-    atom = makeatom(name, COMP);
+    atom = compiled_atom(name);
     SET_SUBR(atom, func);
     SET_ARITY(atom, type);
 
@@ -463,7 +463,7 @@ void definfixcomp(char *name, int (*func)(int, int, int), int weight,
 {
     int atom;
 
-    atom = makeatom(name, COMP);
+    atom = compiled_atom(name);
     SET_SUBR(atom, func);
     SET_CDR(atom, weight);
     SET_OPT(atom, spec);

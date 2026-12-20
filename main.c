@@ -458,6 +458,7 @@ void init_repl(void)
 {
     int i, j;
 
+    close_retired_objects();
     stok.flag = GO;
     nest = 0;
     for (i = 0; i < THREADSIZE; i++) {
