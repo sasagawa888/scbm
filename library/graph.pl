@@ -208,7 +208,7 @@ add_candidate1(Q,[ew(V,P,D1)|Es],V,D,[[P,D2,V]|Qs]) :-
 add_candidate1(Q,[_|Es],V,D,Qs) :-
     add_candidate1(Q,Es,V,D,Qs).
 
-
+/*
 % Strong-connected-component
 
 :- dynamic(component/1).
@@ -335,3 +335,5 @@ reverse([X|Xs],Y) :-
 % When SCC has no result, G is DAG.
 dag(G) :-
     not(scc(G,_)).
+
+*/

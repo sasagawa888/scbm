@@ -1,5 +1,6 @@
 :- use_module(stdlib).
 :- use_module(list).
+:- use_module(graph).
 
 :- dynamic(foo/1).
 foo(1).
