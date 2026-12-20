@@ -37,5 +37,8 @@ X isq q(R1,I1,J1,K1)/q(R2,I2,J2,K2) :-
     X = q(R,I,J,K).
 
 X isq conjugate(q(R,I,J,K)) :-
-    X = q(R,-I,-J,-K).
+    I1 is -I,
+    J1 is -J,
+    K1 is -K,
+    X = q(R,I1,J1,K1).
 
