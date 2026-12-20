@@ -194,7 +194,7 @@ test(list_difference) :-
     L = [a|T]-T, T = [], L = L1-[], 
     verify(L1 == [a]).
 
-test(list_difference) :-
+test(list_difference1) :-
     L = T-T, L1 = [a,b|T], T = [c,d],
     verify(L1 == [a,b,c,d]).
 
@@ -331,8 +331,9 @@ parent(susan, bob).
 test(bagof) :- 
        bagof(Child, parent(john, Child), Children), Children = [mary, bob].
 
-test(setof) :- 
-       setof(Child, parent(_, Child), UniqueChildren), UniqueChildren = [bob, mary].
+test(setof) :-
+    setof(Child, Parent^parent(Parent, Child), UniqueChildren),
+    UniqueChildren = [bob, mary].
 
 test(findall) :-
       findall(Child, parent(_, Child), AllChildren), AllChildren = [mary, bob, mary, bob].
