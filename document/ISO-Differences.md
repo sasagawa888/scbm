@@ -37,3 +37,7 @@ SCBM-Prolog does not permit nested disjunctions. In a disjunction `(A ; B)`, nei
 ## module
 
 A module cannot reference other modules. Each module must be independent.
+
+# dynamic
+
+Only simple predicates can be declared dynamic. Predicates containing rules cannot be declared dynamic.
