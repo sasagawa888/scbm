@@ -1994,7 +1994,7 @@ gen_tail_body(X,N) :-
 gen_tail_args([],_).
 gen_tail_args([A|As],N) :-
     write('arg'),write(N),write(' = '),
-    write('Jderef('),gen_a_argument(A),write(',th);'),nl,
+    write('Jderef_tail('),gen_a_argument(A),write(',th);'),nl,
     N1 is N+1,
     gen_tail_args(As,N1).
 

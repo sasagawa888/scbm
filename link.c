@@ -67,6 +67,11 @@ if (hmod == NULL) {
     init_tpredicate = dlsym(hmod, "init_tpredicate");
     init_declare = dlsym(hmod, "init_declare");
 
+    /* Older compiled modules only use the regular dereference entry. */
+    void (*init_tail)(int (*)(int, int)) = dlsym(hmod, "init_deref_tail");
+    if (init_tail)
+        init_tail(deref_tail);
+
     //argument-0 type
     init_f0(CHECKGBC_IDX, (tpred) checkgbc);
     init_f0(GBC_IDX, (tpred) gbc);

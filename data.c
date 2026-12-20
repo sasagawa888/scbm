@@ -1707,14 +1707,14 @@ int deref(int x, int th)
 }
 
 
-int deref1(int x, int th)
+static inline int follow_binding(int x, int th)
 {
-    int res;
+    for (;;) {
+        int res;
 
-    while (variablep(x)) {
-        if (alpha_variable_p(x))
+        if (IS_ALPHA(x))
             res = variant[x - cell_size][th];
-        else if (atom_variable_p(x))
+        else if (IS_INCELL(x) && IS_SINGLE(x) && GET_AUX(x) == VAR)
             res = GET_CAR(x);
         else
             return x;
@@ -1722,16 +1722,23 @@ int deref1(int x, int th)
         if (res == UNBIND)
             return x;
 
-        if (!variablep(res)) {
-            if (structurep(res))
-                return deref(res, th);
-            return res;
-        }
-
         x = res;
     }
+}
 
-    return x;
+int deref1(int x, int th)
+{
+    int value = follow_binding(x, th);
+    /* Only expand structures reached through a binding. */
+    return value != x && structurep(value) ? deref(value, th) : value;
+}
+
+/* Tail calls retain the bindings and work cells of previous iterations. */
+int deref_tail(int x, int th)
+{
+    int value = follow_binding(x, th);
+    return !IS_NIL(value) && structurep(value) && GET_AUX(value) != LIST
+        ? deref(value, th) : value;
 }
 
 /* reverse deref for CLPFD */

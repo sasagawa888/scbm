@@ -1128,6 +1128,7 @@ int clause_with_arity(int pred, int l);
 int dcgp(int x);
 int deref(int x, int th);
 int deref1(int x, int th);
+int deref_tail(int x, int th);
 int disjunctionp(int addr);
 int divide(int arg1, int arg2, int th);
 int each_car(int x);

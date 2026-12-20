@@ -304,6 +304,16 @@ static inline int Jset_ac(int x, int th) {
     return f2[SET_AC_IDX](x,th);
 }
 
+static fn2 tail_deref;
+
+void init_deref_tail(fn2 fn) {
+    tail_deref = fn;
+}
+
+static inline int Jderef_tail(int x, int th) {
+    return (tail_deref ? tail_deref : f2[DEREF_IDX])(x, th);
+}
+
 static inline int Jderef(int x, int th) {
     return f2[DEREF_IDX](x,th);
 }
