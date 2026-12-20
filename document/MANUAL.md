@@ -733,6 +733,8 @@ Sets the current output stream to Stream.
 ### □ use_module(File)
 Loads the specified File.
 
+For example, `use_module(mode).` loads the [mode inference library](MODE.md), which exports `infer/1` and `mode/3`.
+
 ### □ module(Module)
 Declares or sets the current module.
 

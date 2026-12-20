@@ -11,6 +11,9 @@ SCBM-Prolog has several modularized libraries.
  see CHECKER.md
 
 
+- [Mode inference](MODE.md)
+  Load `use_module(mode).` and run `infer(File).` to estimate argument directions. Query `mode(Name, Arity, Modes)` for the results.
+
 - DCG
  use_module(dcg).
  Starting from version 3.9, DCG must be loaded from a module when used.

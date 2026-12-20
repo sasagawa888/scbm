@@ -752,6 +752,8 @@ Goal 実行中に throw/1 により送出された例外が Catcher と一致し
 File をロードする。
 
 
+例えば、`use_module(mode).` で[モード推論ライブラリ](MODE.md)をロードすると、`infer/1` で引数の入出力を推論し、`mode/3` で結果を参照できる。
+
 ### □ module(Module)
 現在のモジュールを設定または宣言する。
 
