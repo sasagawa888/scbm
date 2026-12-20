@@ -1659,11 +1659,11 @@ int b_reconsult(int arglist, int rest, int th)
 	open_flag = 1;
 	line = 1;
 	column = 0;
-	// Keep predicates and initialization goals collected so far when compiling a source module.
-	if (!(compiler_flag && module_flag)) {
+	if (!(compiler_flag && module_flag))
 	    reconsult_list = NIL;
+	// An imported module shares the enclosing file's pending initializations.
+	if (!module_flag)
 	    execute_list = NIL;
-	}
 	dynamic_list = NIL;
 	while (1) {
 	  skip:
@@ -1676,15 +1676,10 @@ int b_reconsult(int arglist, int rest, int th)
 		&& length(clause) == 2) {
 		clause = cadr(clause);
 		prove_all(clause, sp[th], th);
-		if (compiler_flag && builtinp(clause) && compoundp(clause)
-		    && car(clause) == makesys("initialization"))
-		    goto skip;
-
-		// Replay operator declarations when the compiled object loads.
+		// initialization/1 queues its own goal. Never replay module/2 in
+		// the caller. Only compiled objects need to replay op/3.
 		if (compiler_flag && compoundp(clause) && car(clause) == makesys("op"))
 		    execute_list = listcons(copy_heap(clause), execute_list);
-		else if (!compiler_flag && car(clause) != makesys("op"))
-		    execute_list = cons(clause, execute_list);
 		goto skip;
 	    }
 	    // DCG syntax e.g. a-->b.
