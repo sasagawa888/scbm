@@ -1,5 +1,18 @@
 % Strong-connected-component
 
+% ?- find([[5,6,7],[1,2,3,4]]).
+% yes
+% ?- find([[1,2,3,4,5,6,7]]).
+% no
+% ?- tops([1,4,3,2]).
+% yes
+% ?- tops([1,3,4,2]).
+% no
+% ?- find1.
+% yes
+% ?- generate_graph([1,2,3],[ed(1,2),ed(2,3),ed(3,1)],G),dag(G).
+% no
+
 :- use_module(graph).
 :- use_module(list).
 
