@@ -5,7 +5,7 @@ SCBM is based on the design philosophy of returning to the fundamental principle
 
 ## REPL
 
-Input to the REPL is restricted to a single predicate call. Conjunctions and disjunctions are not permitted.
+In the REPL, conjunctions and disjunctions work only with interpreted predicates. They do not work with compiled predicates. The single-goal restrictions on `call/1` and `not/1` still apply.
 
 ## If-Then-Else Construct (`->` and `;`)
 

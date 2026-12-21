@@ -535,7 +535,7 @@ static int prepare_query(int x, char *prompt, int th)
     if (wide_variable_p(x))
         exception(INSTANTIATION_ERR, makestr(prompt), x, th);
 
-    if (!simple_goal_p(x))
+    if (!callablep(x))
         exception(NOT_CALLABLE, makestr(prompt), x, th);
 
     return (x);
