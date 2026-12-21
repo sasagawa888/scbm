@@ -440,18 +440,21 @@ int bigx_int_to_big(int x)
 
 int bigx_long_to_big(int x)
 {
-    int res, i2, i1;
-    long long int l;
+    int res, len = 0;
+    long long int l = GET_LONG(x);
+    // Unsigned negation also handles the most negative long long.
+    unsigned long long magnitude = l < 0 ? 0ULL - (unsigned long long) l
+                                        : (unsigned long long) l;
 
-    l = GET_LONG(x);
-    i2 = llabs(l) % BIGNUM_BASE;
-    i1 = llabs(l) / BIGNUM_BASE;
-    CHECKBIG0 bigcell[big_pt0++] = i2;
-    CHECKBIG0 bigcell[big_pt0++] = i1;
+    do {
+	CHECKBIG0 bigcell[big_pt0++] = magnitude % BIGNUM_BASE;
+	magnitude /= BIGNUM_BASE;
+	len++;
+    } while (magnitude);
     res = gen_big();
     SET_TAG(res, BIGX);
     set_pointer(res, big_pt0 - 1);
-    set_length(res, 2);
+    set_length(res, len);
     if (l >= 0)
 	set_sign(res, 1);
     else
@@ -874,54 +877,41 @@ int bigx_div1(int arg1, int arg2)
     dividend = arg1;
     save1 = BIGNUM_WORK;
 
-    do {
-	save0 = big_pt0;
-	big_pt0 = save1;
-	shift = get_length(dividend) - get_length(arg2);
-	pointerx = get_pointer(dividend);	// MSB
-	msb1 = bigcell[pointerx];
-	if (msb1 > msb2) {
-	    q = msb1 / msb2;
-
-	} else {
-	    lmsb1 =
-		(long long int) bigcell[pointerx] * BIGNUM_BASE +
-		(long long int) bigcell[pointerx - 1];
-	    q = (int) (lmsb1 / (long long int) msb2);
-	    shift--;
-	    // exception if q >= 10^10 , q = q/BIGNUMBASE. q must be smaller than BIGNUM_BASE
-	    if (q >= BIGNUM_BASE) {
-		q = q / BIGNUM_BASE;
-		shift++;
+    // Visit each quotient digit once, even when correction makes it zero.
+    for (shift = get_length(arg1) - get_length(arg2); shift >= 0; shift--) {
+	int width = get_length(arg2) + shift;
+	q = 0;
+	if (get_length(dividend) >= width) {
+	    pointerx = get_pointer(dividend);
+	    msb1 = bigcell[pointerx];
+	    if (get_length(dividend) == width) {
+		q = msb1 / msb2;
+	    } else {
+		lmsb1 = (long long int) msb1 * BIGNUM_BASE +
+		    bigcell[pointerx - 1];
+		q = msb1 >= msb2 ? BIGNUM_BASE - 1 : lmsb1 / msb2;
 	    }
 	}
 
-
-	subtract =
-	    bigx_shift(bigx_mult1(arg2, bigx_int_to_big(makeint(q))),
-		       shift);
-	dividend = bigx_minus(dividend, subtract);
-
-	// e.g. (div 100000000000000000000000000 25000000000000000000000002) = 3 (not 4)
-	while (negativep(dividend)) {
-	    dividend = plus(dividend, bigx_shift(arg2, shift), 0);
-	    q--;
+	if (q > 0) {
+	    save0 = big_pt0;
+	    big_pt0 = save1;
+	    subtract = bigx_shift(bigx_mult1(arg2, bigx_int_to_big(makeint(q))),
+				  shift);
+	    dividend = bigx_minus(dividend, subtract);
+	    while (negativep(dividend) && !bigx_zerop(dividend)) {
+		dividend = plus(dividend, bigx_shift(arg2, shift), 0);
+		q--;
+	    }
+	    save1 = big_pt0;
+	    big_pt0 = save0;
 	}
 
-	save1 = big_pt0;
-	big_pt0 = save0;
-	CHECKBIG0 bigcell[big_pt0 - len] = q;
-	len++;
-
-    }
-    while (!bigx_zerop(dividend) && !smallerp(dividend, arg2));
-
-    // when divident is smaller than divisior and shift > 0 insert zero
-    //e.q.  div(3000000000000000000,30000000000)
-    while (shift > 0) {
-	CHECKBIG0 bigcell[big_pt0 - len] = 0;
-	shift--;
-	len++;
+	// Suppress only leading zeros, preserving internal and trailing zeros.
+	if (q || len) {
+	    CHECKBIG0 bigcell[big_pt0 - len] = q;
+	    len++;
+	}
     }
 
     simp_flag = 1;

@@ -4961,6 +4961,8 @@ int b_shell(int arglist, int rest, int th)
 	res = system(str1);
 	if (res == -1)
 	    exception(SYSTEM_ERR, ind, arg1, th);
+	if (res != 0)
+	    return (NO);
 	return (prove_all(rest, sp[th], th));
     }
     exception(ARITY_ERR, ind, arglist, th);

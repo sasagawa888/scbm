@@ -35,7 +35,7 @@ option(non,non). % for GCC option
 compile_file(X) :-
     pass1(X),
     pass2(X),
-    pass3(X),
+    pass3(X), !, % Do not regenerate C on a failed compiler invocation.
     invoke_gcc(X).
 
 compile_file(X,c) :-
@@ -113,6 +113,7 @@ invoke_gcc(X) :-
     atom_concat(Ofile,Cfile,Files),
     atom_concat('gcc -O3 -w -flto -shared -fPIC -I$HOME/scbm -o ',Files,Gen1),
     (option(library,Opt1),atom_string(Opt,Opt1),atom_concat(Gen1,Opt,Gen) ; Gen = Gen1),
+    !, % Do not retry without the selected library options.
     shell(Gen),
     atom_concat('rm ',Cfile,Del),
     shell(Del).
