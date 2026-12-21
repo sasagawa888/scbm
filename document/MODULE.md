@@ -36,6 +36,17 @@ SCBM-Prolog has several modularized libraries.
 see TCLTK.md
 
 # module/2
+SCBM does not support `use_module/1` inside a file that declares a module with `module/2`. This rule applies to both interpreted and compiled code. Define private helpers in the module itself. To combine predicates from several modules, load each module in the calling program and call its exported predicates there.
+
+For example, a calling program can use `reverse/2` from `list` and `member/2` from `stdlib` together.
+
+```prolog
+:- use_module(list).
+:- use_module(stdlib).
+
+probe(X,Y) :- reverse(X,Y), member(b,Y).
+```
+
 module/2 is a predicate used to create a module. The first argument is the module name, and the second argument is a list of predicate names with arities to be exported to the outside. Modules are defined on a per-file basis. Specifically, predicates not included in the list given as the second argument are prefixed with the module name followed by an underscore. This mechanism hides internal predicates and prevents name collisions.
 
 In directives such as :-op/3 or :-dynamic, atoms are executed as-is. When referring to hidden predicates, you need to explicitly add the module name prefix to their names.

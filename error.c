@@ -91,13 +91,14 @@ void exception(int errnum, int ind, int arg, int th)
 	}
 	break;
 
+    case DUPLICATE_PREDICATE:
     case BUILTIN_EXIST:
 	bindsym(makevar("%Operation"), makeconst("modify"), th);
 	bindsym(makevar("%ObjectType"), makeconst("static_procedure"), th);
 	bindsym(makevar("%Culprit"), arg, th);
 	throw(permisson_tag, th);
 	ESCFRED;
-	printf("Can't modify builtin ");
+	printf("%s", errnum == DUPLICATE_PREDICATE ? "Duplicate predicate " : "Can't modify builtin ");
 	print(ind);
 	printf(" ");
 	print(arg);

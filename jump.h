@@ -769,19 +769,13 @@ static inline int Sreplace(int x,int y,int th)
 // for cut operator
 static inline int Scut(int x, int th)
 {
-    int back,front;
-    
-    back = Sback(x,th);
-    while(x != NIL){
-        if(Sfirst(x,th)){
-            front = Sfront(x,th);
-            break;
-        }
-        else 
-            x = Sfront(x,th);
-    }
-    Sconc(front,back,th);
-    return(back);
+    int e = Sentity(x,th);
+    int owner = proof_obj[e][LABEL_SCBM][th];
+    // Retain the enclosing retry link, dropping only choices inside this call.
+    proof_obj[e][FIRST_SCBM][th] = Sget_first(owner,th);
+    proof_obj[e][PROP_SCBM][th] = DET;
+    Sconc(Sfront(owner,th),x,th);
+    return Sback(x,th);
 }
 
 

@@ -1615,6 +1615,40 @@ int b_consult(int arglist, int rest, int th)
     return (NO);
 }
 
+// Keep predicate indicators separate from the name-only reconsult list.
+int compile_imports = NIL, compile_locals = NIL;
+
+static int has_definition(int definitions, int atom, int n)
+{
+    for (int p = definitions; p != NIL; p = cdr(p))
+        if (cdar(p) == n && eqlp(caar(p), atom))
+            return 1;
+    return 0;
+}
+
+static void record_definition(int atom, int arity, int imported, int ind, int th)
+{
+    int *own = imported ? &compile_imports : &compile_locals;
+    int other = imported ? compile_locals : compile_imports;
+    int n = makeint(arity);
+
+    if (has_definition(other, atom, n)) {
+        compile_imports = compile_locals = NIL;
+        exception(DUPLICATE_PREDICATE, ind, makeind(GET_NAME(atom), arity, th), th);
+    }
+    if (!has_definition(*own, atom, n))
+        *own = cons(cons(atom, n), *own);
+}
+
+static void record_imports(int previous, int ind, int th)
+{
+    // Source modules declare exports; objects register their predicates.
+    for (int i = 0; i < export_pt; i++)
+        record_definition(export_data[i][0], export_data[i][1], 1, ind, th);
+    for (int p = builtins; p != previous && p != NIL; p = cdr(p))
+        record_definition(cadr(car(p)), GET_INT(caddr(car(p))), 1, ind, th);
+}
+
 /*
 * second argument = compiler/module
 * compiler -> compiler_flag = 1
@@ -1624,6 +1658,7 @@ int b_reconsult(int arglist, int rest, int th)
 {
     int n, ind, arg1,arg2, clause, clause1, head, atom, save;
     char str[STRSIZE];
+    int compiling = 0;
 
     n = length(arglist);
     ind = makeind("reconsult", n, th);
@@ -1678,7 +1713,14 @@ int b_reconsult(int arglist, int rest, int th)
 	    if (operationp(clause) && car(clause) == NECK
 		&& length(clause) == 2) {
 		clause = cadr(clause);
+		int importing = compiling && compoundp(clause)
+		    && car(clause) == makesys("use_module");
+		int previous = builtins;
+		if (importing)
+		    export_pt = 0;
 		prove_all(clause, sp[th], th);
+		if (importing)
+		    record_imports(previous, ind, th);
 		// initialization/1 queues its own goal. Never replay module/2 in
 		// the caller. Only compiled objects need to replay op/3.
 		if (compiler_flag && compoundp(clause) && car(clause) == makesys("op"))
@@ -1688,6 +1730,11 @@ int b_reconsult(int arglist, int rest, int th)
 	    // DCG syntax e.g. a-->b.
 	    if (dcgp(clause)) {
 		atom = cadr(clause);
+                if (compiling) {
+                    head = compoundp(atom) && car(atom) == AND ? cadr(atom) : atom;
+                    record_definition(atomp(head) ? head : car(head),
+                                      atomp(head) ? 2 : length(cdr(head)) + 2, 0, ind, th);
+                }
 		if (compoundp(atom))
 		    atom = car(atom);
 
@@ -1699,28 +1746,20 @@ int b_reconsult(int arglist, int rest, int th)
 		operate(clause, th);
 		goto skip;
 	    }
-	    // ignore compiled code
+	    // A zero-argument fact can already resolve to a compiled atom.
 	    if (compiledp(clause)) {
+		if (compiling && atomp(clause))
+		    record_definition(clause, 0, 0, ind, th);
 		goto skip;
 	    }
-	    // error builtin in file
 	    if (builtinp(clause))
 		exception(BUILTIN_EXIST, ind, clause, th);
-	    //delete old definition and consult
-	    if (predicatep(clause) || user_operation_p(clause)) {
-		clause1 = copy_heap(clause);
-		if (atomp(clause1))
-		    atom = clause1;
-		else
-		    atom = car(clause1);
-	    } else {
-		clause1 = copy_heap(clause);
-		head = cadr(clause1);
-		if (atomp(head))
-		    atom = head;
-		else
-		    atom = car(head);
-	    }
+	    clause1 = copy_heap(clause);
+	    head = predicatep(clause) || user_operation_p(clause)
+		? clause1 : cadr(clause1);
+	    atom = atomp(head) ? head : car(head);
+	    if (compiling)
+		record_definition(atom, atomp(head) ? 0 : length(cdr(head)), 0, ind, th);
 	    if (!memberp(atom, reconsult_list)) {
 		reconsult_list = cons(atom, reconsult_list);
 		SET_CAR(atom, NIL);
@@ -1734,10 +1773,15 @@ int b_reconsult(int arglist, int rest, int th)
 	module_flag = 0;
 
       exit:
+        if (compiling)
+            compile_imports = compile_locals = NIL;
 	return (prove_all(rest, sp[th], th));
     } else if (n == 2) {
 	arg2 = cadr(arglist);
-	if(arg2 == makeconst("compiler")) compiler_flag = 1;
+	if (arg2 == makeconst("compiler")) {
+            compiler_flag = compiling = 1;
+            compile_imports = compile_locals = NIL;
+        }
 	if(arg2 == makeconst("module")) module_flag = 1;
 	goto reconsult;
     }

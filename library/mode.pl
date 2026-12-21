@@ -1,8 +1,19 @@
 % SCBM-Prolog mode inference. See document/MODE.md.
 
 :- module(mode,[infer/1,mode/3]).
-:- use_module(list).
-:- use_module(stdlib).
+
+% Private helpers keep mode independent of the caller's imports.
+not(X) :- call(X), !, fail.
+not(_).
+
+member(X,[X|_]).
+member(X,[_|Xs]) :- member(X,Xs).
+
+append([],Ys,Ys).
+append([X|Xs],Ys,[X|Zs]) :- append(Xs,Ys,Zs).
+
+reverse_acc([],Acc,Acc).
+reverse_acc([X|Xs],Acc,Ys) :- reverse_acc(Xs,[X|Acc],Ys).
 
 mode(dummy,0,[]).
 flag(dummy).
@@ -42,7 +53,7 @@ predicate_inference1(_,[]) :- !.
 predicate_inference1(P,[N|Ls]) :-
     n_clause_with_arity(P,N,C),
     n_variable_convert(C,C1),
-    abolish(flag/1),
+    retractall(flag(_)),
     assert(flag(dummy)),
     infer_clause(P,C1,State,_),
     gen_mode(P,N,State),!,
@@ -345,7 +356,7 @@ same_struct1([X|Xs],[Y|Ys],N) :-
 
 term_variables(Term, Vars) :-
     term_variables(Term, [], Rev),
-    reverse(Rev, Vars).
+    reverse_acc(Rev, [], Vars).
 
 term_variables(X, Vars, Vars) :-
     atomic(X),

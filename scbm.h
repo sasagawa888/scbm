@@ -252,6 +252,7 @@ extern int predicates;
 extern int builtins;
 extern int spy_list;
 extern int reconsult_list;
+extern int compile_imports, compile_locals;
 extern int execute_list;
 extern int dynamic_list;
 extern int op_list;
@@ -729,6 +730,7 @@ enum Error {
     RESOURCE_ERR,
     NOT_RECORD,
     ARITY_ERR,
+    DUPLICATE_PREDICATE,
 };
 
 

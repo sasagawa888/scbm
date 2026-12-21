@@ -21,7 +21,7 @@ The SCBM compiler allows one explicit cut (`!`) per path through a clause body.
 For example, `(a, ! ; b, !)` is allowed. Both `a, !, b, !` and
 `a, !, (b, ! ; c)` produce a `multiple cuts` error during code generation.
 
-If you are using libraries, and you define a predicate with the same name as one contained in those libraries, a compilation error will occur. In such cases, please rename the predicate.
+The compiler reports `Duplicate predicate` when a local definition has the same name and arity as a predicate imported by `use_module/1`. The order of the import and the definition does not matter. For example, importing `list` and defining `reverse/2` causes an error. You can still define `reverse/1` with multiple clauses. DCG rules count the two extra arguments added during expansion.
 
 # Option
 

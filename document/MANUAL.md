@@ -731,7 +731,7 @@ Sets the current input stream to Stream.
 Sets the current output stream to Stream.
 
 ### □ use_module(File)
-Loads the specified File.
+Loads the specified module. SCBM does not support `use_module/1` in a file that declares a module with `module/2`. In both interpreted and compiled programs, load the modules in the calling program and combine their exported predicates there.
 
 For example, `use_module(mode).` loads the [mode inference library](MODE.md), which exports `infer/1` and `mode/3`.
 

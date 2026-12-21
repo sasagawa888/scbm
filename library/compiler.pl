@@ -169,7 +169,7 @@ gen_pred_def(P) :-
     type(P,A,T),
     pred_type(T,T1),
 	write('(deftpred)("'),write(P),write('",'),write('c_'),write(P1),
-    write(','),write(A),write(','),write(T1),write(');'),nl,!.
+    write(','),write(A),write(','),write(T1),write(');'),nl.
 
 pred_type(nondet,1).
 pred_type(halt,1).
@@ -295,7 +295,7 @@ gen_predicate.
 
 % generate predicate P
 gen_a_pred(P) :- 
-    (type(P,_,nondet);type(P,_,halt)),gen_nondet_pred(P).     
+    scbm_pred(P),!,gen_nondet_pred(P).
 gen_a_pred(P) :- 
     type(P,_,det),gen_det_pred(P).
 gen_a_pred(P) :- 
@@ -558,6 +558,7 @@ gen_SCBM_function :-
     gen_SCBM_function1,
     gen_SCBM_function2,
     gen_SCBM_function3,
+    gen_meta_call,
     gen_SCBM_function4,
     gen_SCBM_function5,
     write('}'),nl.
@@ -581,8 +582,13 @@ gen_all_variable2([V|Vs]) :-
     write(','),write(V1),
     gen_all_variable2(Vs).
 
+% One entry point per name, with a separate clause dispatch per arity.
+scbm_pred(P) :- type(P,_,nondet),!.
+scbm_pred(P) :- type(P,_,halt),!.
+
 gen_SCBM_function1 :-
-    (type(P,A,nondet);type(P,A,halt)),
+    n_reconsult_predicate(P),
+    scbm_pred(P),
     n_atom_convert(P,P1),
     write(P1),write(':'),nl,
     write('switch(arity){'),nl,
@@ -601,8 +607,8 @@ gen_pred_switch :-
     write('}'),nl.
 
 gen_pred_switch1 :-
-    type(P,_,T),
-    (T = nondet; T = halt),
+    n_reconsult_predicate(P),
+    scbm_pred(P),
     ctr_is(0,N),
     ctr_inc(0,_),
     n_atom_convert(P,P1),
@@ -796,6 +802,7 @@ gen_nondet_body1(end_of_body,A,M,N,H,P,V,T,C) :-
 gen_nondet_body1((X;Y),A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N,join]),
     gen_nondet_obj(P,A,M,N,T),
+    write('proof_obj[op[th]][LABEL_SCBM][th] = pc[th];'),nl,
     gen_pack_pointer(V,0),
     N1 is N+1,
     write('goto '),gen_goto([P,A,M,N1,join]),
@@ -850,6 +857,7 @@ gen_nondet_body1((!,Y),A,M,N,H,P,V,T,C) :-
     next_cut(H,C,C1),
     gen_label([P,A,M,N,join]),
     gen_det_obj(P,A,M,N),
+    write('proof_obj[op[th]][LABEL_SCBM][th] = pc[th];'),nl,
     N1 is N+1,
     write('goto '),gen_goto([P,A,M,N1,join]),
     gen_label([P,A,M,N]),
@@ -872,10 +880,32 @@ gen_nondet_body1((call(X),Y),A,M,N,H,P,V,T,C) :-
     T1 is T+1,
     gen_nondet_body1(Y,A,M,N1,H,P,V,T1,C).
 
-% Restore bindings before Jderef copies the goal for the next solution.
 gen_call_dispatch :-
+    write('proof_obj[Sentity(pc[th],th)][LABEL_SCBM][th] = pc[th];'),nl,
+    write('goto scbm_meta_call;'),nl.
+
+% Expand control goals on the current proof sequence so nested compiled
+% predicates keep the caller's alternatives and bindings.
+gen_meta_call :-
+    write('scbm_meta_call:'),nl,
     write('if(Sget_choice(th) == 0) Sset_state(th); else Srelease(th);'),nl,
     write('callpred = Jderef(arglist,th);'),nl,
+    write('if(Jget_pred(callpred)==AND || Jget_pred(callpred)==OR){'),nl,
+    write('int both = Jget_pred(callpred)==AND;'),nl,
+    write('if(Sget_choice(th) >= (both ? 1 : 2)) goto allfail;'),nl,
+    write('front = Sfront(pc[th],th); back = Sback(pc[th],th);'),nl,
+    write('body[0][th] = Smake_nondet(&&scbm_meta_call,0,th);'),nl,
+    write('proof_obj[op[th]][LABEL_SCBM][th] = proof_obj[Sentity(pc[th],th)][LABEL_SCBM][th];'),nl,
+    write('Ssave_arg(Sget_choice(th) ? Jcaddr(callpred) : Jcadr(callpred),th);'),nl,
+    write('Sinc_choice(th);'),nl,
+    write('if(both){'),nl,
+    write('body[1][th] = Smake_nondet(&&scbm_meta_call,1,th);'),nl,
+    write('proof_obj[op[th]][LABEL_SCBM][th] = proof_obj[Sentity(pc[th],th)][LABEL_SCBM][th];'),nl,
+    write('Ssave_arg(Jcaddr(callpred),th);'),nl,
+    write('back = Scons(body[1][th],back,th);}'),nl,
+    write('pc[th] = Scons(body[0][th],back,th);'),nl,
+    write('Sconc(front,pc[th],th); goto loop;}'),nl,
+    write('if(callpred==CUT){pc[th] = Scut(pc[th],th); goto loop;}'),nl,
     write('callprop = Jget_prop(callpred);'),nl,
     write('switch(callprop){'),nl,
     write('case(NONDET):'),nl,
@@ -1156,6 +1186,7 @@ gen_disj_body((!,Y),A,M,N,H,P,V,D,C) :-
     next_cut(H,C,C1),
     gen_label([P,A,M,N,D,join]),
     gen_disj_det_obj(P,A,M,N,D),
+    write('proof_obj[op[th]][LABEL_SCBM][th] = proof_obj[Sentity(pc[th],th)][LABEL_SCBM][th];'),nl,
     D1 is D+1,
     write('goto '),gen_goto([P,A,M,N,D1,join]),
     gen_label([P,A,M,N,D]),
@@ -2472,6 +2503,14 @@ analize :-
 analize.
 
 
+% A compiled atom has one calling convention shared by all its arities.
+analize_pred(P) :-
+    n_arity_count(P,[A,B|Rest]),!,
+    not(n_dynamic_predicate(P)),
+    member(N,[A,B|Rest]),
+    retractall(type(P,N,_)),
+    assertz(type(P,N,nondet)),
+    fail.
 analize_pred(P) :-
     n_arity_count(P,[N]),
 	n_clause_with_arity(P,N,C),
