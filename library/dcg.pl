@@ -2,7 +2,6 @@
 
 :- module(dcg,[phrase/2,phrase/3,dcg_expand/1]).
 
-:- op(1050,xfy,'->').
 :- op(1105,xfy,'|').
 
 phrase(GRBody,SO) :-
@@ -57,7 +56,6 @@ dcg_body(GRBody, S0, S, Body) :-
 dcg_body(NonTerminal, S0, S, Goal) :-
    nonvar(NonTerminal),
    not(dcg_constr(NonTerminal)),
-   NonTerminal \= ( _ -> _ ),
    NonTerminal \= not(_),
    dcg_non_terminal(NonTerminal, S0, S, Goal).
 
@@ -68,14 +66,12 @@ dcg_constr([]).        % 7.14.1
 dcg_constr([_|_]).     % 7.14.2 - terminal sequence
 dcg_constr(( _, _ )).  % 7.14.3 - concatenation
 dcg_constr(( _ ; _ )). % 7.14.4 - alternative
-                       % 7.14.5 - if-then-else
 dcg_constr(( _'|'_ )). % 7.14.6 - alternative
 dcg_constr({_}).       % 7.14.7
 dcg_constr(call(_)).   % 7.14.8
 dcg_constr(phrase(_)). % 7.14.9
 dcg_constr(!).         % 7.14.10
 %dcg_constr(not(_)).      % 7.14.11 - not (existence implementation dep.)
-%dcg_constr((_->_)).    % 7.14.12 - if-then (existence implementation dep.)
 
 % The principal functor of the first argument indicates
 % the construct to be expanded.
@@ -87,15 +83,8 @@ dcg_cbody(( GRFirst, GRSecond ), S0, S, ( First, Second )) :-
    dcg_body(GRFirst, S0, S1, First),
    dcg_body(GRSecond, S1, S, Second).
 dcg_cbody(( GREither ; GROr ), S0, S, ( Either ; Or )) :-
-   not(subsumes_term(( _ -> _ ),GREither)),
    dcg_body(GREither, S0, S, Either),
    dcg_body(GROr, S0, S, Or).
-dcg_cbody(( GRCond ; GRElse ), S0, S, if_then_else(If,Then,Else)) :-
-   subsumes_term((_ -> _), GRCond),
-   GRCond = (GRIf -> GRThen),
-   dcg_body(GRIf, S0, S1, If),
-   dcg_body(GRThen, S1, S, Then),
-   dcg_body(GRElse, S0, S, Else).
 dcg_cbody(( GREither '|' GROr ), S0, S, ( Either ; Or )) :-
    dcg_body(GREither, S0, S, Either),
    dcg_body(GROr, S0, S, Or).
@@ -104,11 +93,3 @@ dcg_cbody(call(Cont), S0, S, call(Cont, S0, S)).
 dcg_cbody(phrase(Body), S0, S, phrase(Body, S0, S)).
 dcg_cbody(!, S0, S, ( !, S0 = S )).
 dcg_cbody(not(GRBody), S0, S, ( not(phrase(GRBody,S0,_)), S0 = S )).
-
-% Commit only to the first successful condition, never to the enclosing rule.
-if_then_else(If,Then,_) :-
-   call(If),
-   !,
-   call(Then).
-if_then_else(_,_,Else) :-
-   call(Else).

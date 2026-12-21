@@ -47,22 +47,22 @@ If the first argument is a stream or alias, the edited string will be output to 
 e.g.
 
 ```
-?- format(user_output,$asdf$,[]).
+?- format(user_output,"asdf",[]).
 asdfyes
-?- format(X,$hello ~S !$,[$world$]).
-X = $hello world !$ .
+?- format(X,"hello ~S !",["world"]).
+X = "hello world !" .
 yes
-?- format(X,$hello ~A !$,[world]).
-X = $hello world !$ .
+?- format(X,"hello ~A !",[world]).
+X = "hello world !" .
 yes
 ?- 
-?- format(X,$number ~D $,[1]).
-X = $number 1 $ .
+?- format(X,"number ~D ",[1]).
+X = "number 1 " .
 yes
-?- format(X,$number ~F $,[1.1]).
-X = $number 1.1 $ .
+?- format(X,"number ~F ",[1.1]).
+X = "number 1.1 " .
 yes
-?- format(X,$number ~O ~O $,[1.1,atom]).
-X = $number 1.1 atom $ .
+?- format(X,"number ~O ~O ",[1.1,atom]).
+X = "number 1.1 atom " .
 yes
 ```

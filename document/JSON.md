@@ -73,5 +73,5 @@ test(rbasic) :-
 Unicode is displayed as is. It will not be converted into escape sequences. The purpose of this library is communication with ChatGPT, and using Unicode directly is not a problem.
 
 
-# Caution
-To simplify JSON parsing, the handling of strings has been modified. By default, strings are represented enclosed in $. However, when using the JSON module, strings are represented enclosed in ". To revert to the original behavior, use reset_json.
+# Strings
+SCBM uses double quotes for strings by default, including in the JSON module. For example, `"abc"` is a string.

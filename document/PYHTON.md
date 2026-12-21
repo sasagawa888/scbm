@@ -38,8 +38,8 @@ N-Prolog Ver 4.07
 yes
 ?- send_python('./tests/calc.py',X).
 python3 ./tests/calc.py3
-X = $3
-$ .
+X = "3
+" .
 yes
 ?- 
 ```

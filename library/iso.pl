@@ -39,11 +39,7 @@ term_variables(Term, Vars) :-
 term_variables_(Var, Acc, Vars) :-
     var(Var),
     !,
-    ( member(Var, Acc) ->
-        Vars = Acc
-    ;
-        Vars = [Var|Acc]
-    ).
+    add_variable(Var, Acc, Vars).
 term_variables_(Term, Acc, Vars) :-
     atomic(Term),
     !,
@@ -56,6 +52,17 @@ term_variables_list([H|T], Acc, Vars) :-
     term_variables_(H, Acc, Acc1),
     term_variables_list(T, Acc1, Vars).
 
+
+add_variable(Var, Acc, Vars) :-
+    contains_variable(Var, Acc),
+    !,
+    Vars = Acc.
+add_variable(Var, Acc, [Var|Acc]).
+
+contains_variable(Var, [Head|_]) :-
+    Var == Head.
+contains_variable(Var, [_|Tail]) :-
+    contains_variable(Var, Tail).
 
 append([], Ys, Ys).
 append([X|Xs], Ys, [X|Zs]) :-

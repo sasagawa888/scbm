@@ -4,17 +4,22 @@
 
 read_codes(Stream, Codes) :-
     get_code(Stream, C),
-    ( C =  end_of_file ->
-        Codes = []
-    ; Codes = [C|Rest],
-      read_codes(Stream, Rest)
-    ).
+    read_codes1(C, Stream, Codes).
+
+read_codes1(end_of_file, _, Codes) :- !,
+    Codes = [].
+read_codes1(C, Stream, [C|Rest]) :-
+    read_codes(Stream, Rest).
 
 
 reverse([],[]).
 reverse([X|Xs],Y) :-
     reverse(Xs,Y1),
     append(Y1,[X],Y).
+
+append([], Ys, Ys).
+append([X|Xs], Ys, [X|Zs]) :-
+    append(Xs, Ys, Zs).
 
 read_csv(File,L) :-
     read_codes(File,C),

@@ -298,7 +298,7 @@ void alloc_cell(int requested_size)
 void usage()
 {
     printf("List of options:\n");
-	printf("-a          -- string is ARITY/PROLOG e.g. $abc$.\n");
+    printf("-a          -- use ARITY/PROLOG string syntax (default: \"abc\").\n");
     printf("-c filename -- NPL starts after reading the file.\n");
     printf("-f          -- NPL treats undefined errors as fail.\n");
     printf("-h          -- display help.\n");

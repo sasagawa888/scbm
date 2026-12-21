@@ -47,7 +47,7 @@ e.g.
 
 ```
 ack(M,N,X) :-
-cinline($ int a(int m, int n){
+cinline(" int a(int m, int n){
               if(m==0) return(n+1);
               else if(n==0) return(a(m-1,1));
               else return(a(m-1,a(m,n-1)));
@@ -56,7 +56,7 @@ cinline($ int a(int m, int n){
           int n = Jget_int(Jderef(varN,th));
           int res = a(m,n);
           Junify(varX,Jmakeint(res),th);
-          return(Jexec_all(rest,Jget_sp(th),th)); $).
+          return(Jexec_all(rest,Jget_sp(th),th)); ").
 
 ```
 cinline/1 only functions when there is a single instance in the body. Multiple instances of cinline/1 will not work correctly.
@@ -67,9 +67,9 @@ To embed C code such as #include and #define, use cdeclate/1.
 e.g. 
 
 ```
-cdeclare($#define a 1$).
-cdeclare($#define b 2$).
-cdeclare($#include <stdio.h>$).
+cdeclare("#define a 1").
+cdeclare("#define b 2").
+cdeclare("#include <stdio.h>").
 ```
 
 ## C inline library option
@@ -77,7 +77,7 @@ To add compilation options, use clibrary/1.
 e.g. 
 
 ```
-clibrary($-ltcl -ltk$).
+clibrary("-ltcl -ltk").
 ```
 
 ## C inline variable

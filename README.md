@@ -86,12 +86,14 @@ scbm -c init.pl
 Default, REPL is editable.
 ```
 
-other option
+SCBM uses double quotes for strings by default (e.g. `"abc"`). Use `-a` to enable ARITY/PROLOG string syntax.
+
+Other options
 
 ```
 $ scbm -h
 List of options:
--a          -- string is ARITY/PROLOG e.g. $abc$.
+-a          -- use ARITY/PROLOG string syntax (default: "abc").
 -c filename -- NPL starts after reading the file.
 -f          -- NPL treats undefined errors as fail.
 -h          -- display help.
