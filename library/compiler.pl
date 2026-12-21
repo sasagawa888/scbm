@@ -800,6 +800,9 @@ gen_nondet_body1(end_of_body,A,M,N,H,P,V,T,C) :-
 
 % disjunction
 gen_nondet_body1((X;Y),A,M,N,H,P,V,T,C) :-
+    gen_nondet_body1(((X;Y),end_of_body),A,M,N,H,P,V,T,C).
+
+gen_nondet_body1(((X;Y),Rest),A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N,join]),
     gen_nondet_obj(P,A,M,N,T),
     write('proof_obj[op[th]][LABEL_SCBM][th] = pc[th];'),nl,
@@ -819,7 +822,8 @@ gen_nondet_body1((X;Y),A,M,N,H,P,V,T,C) :-
     gen_disj_body(Y,A,M,N2,H,P,V,0,C),
     write('default: goto allfail;'),nl,
     write('}'),nl,
-    gen_nondet_body1(end_of_body,A,M,N1,H,P,V,T,C).
+    T1 is T+1,
+    gen_nondet_body1(Rest,A,M,N1,H,P,V,T1,C).
 
 
 % nondet predicate
@@ -2671,10 +2675,6 @@ extract_variable1(L,[L]) :-
 extract_variable1(L,[]) :-
     atomic(L).
 
-generated_variable((X;Y),L) :-
-    generated_variable(X,L1),
-    generated_variable(Y,L2),
-    n_(L1,L2,L),!.
 generated_variable((X,Y),L) :-
     generated_variable(X,L1),
     generated_variable(Y,L2),
