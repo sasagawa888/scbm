@@ -63,7 +63,7 @@ char builtin[BUILTIN_NUMBER][30] = {
     { "heapd" }, { "list_text" }, { "nref" }, { "pref" }, { "nth_ref" },
     { "replace" }, { "system" },
     { "retract" }, { "clause" }, { "directory" }, 
-    { "maplist" }, { "ground" }, { "compound" },
+    { "ground" }, { "compound" },
     { "atom_codes" }, { "char_code" }, { "retractall" },
     { "bagof" }, { "setof" }, { "findall" }, { "succ" },
     { "atom_chars" }, { "atom_concat" },

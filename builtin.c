@@ -176,7 +176,6 @@ void init_builtin(void)
     defbuiltin("writeq", b_writeq, list2(1, 2));
 
     defbuiltin("succ", b_succ, 2);
-    defbuiltin("maplist", b_maplist, list2(2, 3));
     defbuiltin("compound", b_compound, 1);
     defbuiltin("ground", b_ground, 1);
     defbuiltin("atom_codes", b_atom_codes, 2);

@@ -584,9 +584,12 @@ N が変数の場合，Low から High まで順に生成する。
 N1 が N0+1 であれば成功する。
 
 
-### □ maplist(Goal,List)
-List の各要素 X に対して call(Goal,X) を実行し，すべて成功すれば成功する。
-
+### □ maplist(P,List)
+### □ maplist(P,List1,List2)
+使用前に `:- use_module(iso).` で読み込む。P は述語名を表すアトム。
+2 引数形式は各要素 X について P(X) がすべて成功すれば成功する。
+3 引数形式は同じ長さのリストの対応する要素 X, Y について P(X,Y) を実行する。
+例えば `maplist(succ,[1,2],Ys)` は `Ys = [2,3]` を返す。
 
 ### □ compound(Term)
 Term が複合項（構造体）であれば成功する。

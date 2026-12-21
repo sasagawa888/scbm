@@ -595,9 +595,12 @@ Unifies L2 with the list obtained by removing one occurrence of E from L1.
 ### □ succ(N0,N1)
 Succeeds if N1 is N0+1.
 
-### □ maplist(Goal,List)
-Calls Goal on each element X of List as `call(Goal,X)`.  
-Succeeds if all calls succeed.
+### □ maplist(P,List)
+### □ maplist(P,List1,List2)
+Load with `:- use_module(iso).` first. P is a predicate name (atom).
+The two-argument form succeeds if P(X) succeeds for every element X.
+The three-argument form calls P(X,Y) for corresponding elements of two lists of equal length.
+For example, `maplist(succ,[1,2],Ys)` yields `Ys = [2,3]`.
 
 ### □ compound(Term)
 Succeeds if Term is a compound term (structure).

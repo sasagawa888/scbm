@@ -20,8 +20,6 @@ The following extension functions respect ISO-Prolog as much as possible, but th
 
 - succ/2
 
-- maplist/2
-
 - compound/1
 
 - ground/1

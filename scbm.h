@@ -944,7 +944,6 @@ int b_list_text(int arglist, int rest, int th);
 int b_n_longnum(int arglist, int rest, int th);
 int b_mkdir(int arglist, int rest, int th);
 int b_measure(int arglist, int rest, int th);
-int b_maplist(int arglist, int rest, int th);
 int b_module(int arglist, int rest, int th);
 int b_mt_create(int arglist, int rest, int th);
 int b_mt_close(int arglist, int rest, int th);

@@ -139,6 +139,24 @@ test(string) :-
     verify($asdf$ = $asdf$),
     verify($asdf$ \= $qwer$).
 
+test(maplist) :-
+    verify(maplist(integer,[])),
+    verify(maplist(integer,[1,2])),
+    verify(not(maplist(integer,[1,a]))),
+    verify(maplist(succ,[],[])),
+    verify(maplist(succ,[1,2],[2,3])),
+    verify(not(maplist(succ,[1,2],[2,4]))),
+    verify(not(maplist(succ,[1],[2,3]))),
+    findall(X, maplist(map_choice,[X]), Choices),
+    verify(Choices == [a,b]),
+    findall(Ys, maplist(map_pair,[a,a],Ys), Results),
+    verify(Results == [[1,1],[1,2],[2,1],[2,2]]).
+
+map_choice(a).
+map_choice(b).
+map_pair(a,1).
+map_pair(a,2).
+
 test(once) :-
     verify(once(true)),
     verify(not(once(fail))),

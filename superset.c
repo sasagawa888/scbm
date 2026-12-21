@@ -90,67 +90,6 @@ int b_succ(int arglist, int rest, int th)
     return (NO);
 }
 
-
-int b_maplist(int arglist, int rest, int th)
-{
-    int arg1, arg2, arg3, n, ind, save1, pred, varR, result;
-
-    n = length(arglist);
-    ind = makeind("maplist", n, th);
-    pred = NIL;
-    result = NIL;
-    save1 = sp[th];
-    if (n == 2) {
-	arg1 = car(arglist);
-	arg2 = cadr(arglist);
-	if (!callablep(arg1))
-	    exception(NOT_CALLABLE, ind, arg1, th);
-	if (!listp(arg2) && !nullp(arg2))
-	    exception(NOT_LIST, ind, arg2, th);
-	if (listp(arg2) && length(arg2) == -1)
-	    exception(NOT_LIST, ind, arg2, th);
-
-	while (!nullp(arg2)) {
-	    pred = wlist2(arg1, car(arg2), th);
-	    prove_all(pred, sp[th], th);
-	    unbind(save1, th);
-	    arg2 = cdr(arg2);
-	}
-	return (prove_all(rest, sp[th], th));
-
-    } else if (n == 3) {
-	arg1 = car(arglist);
-	arg2 = cadr(arglist);
-	arg3 = caddr(arglist);
-	if (!callablep(arg1))
-	    exception(NOT_CALLABLE, ind, arg1, th);
-	if (!listp(arg2) && !nullp(arg2))
-	    exception(NOT_LIST, ind, arg2, th);
-	if (listp(arg2) && length(arg2) == -1)
-	    exception(NOT_LIST, ind, arg2, th);
-	if (!variablep(arg3) && !listp(arg3))
-	    exception(NOT_VAR, ind, arg3, th);
-
-	varR = makevariant(th);
-	while (!nullp(arg2)) {
-	    pred = wlist3(arg1, car(arg2), varR, th);
-	    if (prove_all(pred, sp[th], th) == NO)
-		return (NO);
-	    result = wlistcons(deref(varR, th), result, th);
-	    unbind(save1, th);
-	    arg2 = cdr(arg2);
-	}
-	result = listreverse(result);
-	if (unify(arg3, result, th) == YES)
-	    return (prove_all(rest, sp[th], th));
-
-	return (NO);
-    }
-
-    exception(ARITY_ERR, ind, arglist, th);
-    return (NO);
-}
-
 int b_compound(int arglist, int rest, int th)
 {
     int n, ind, arg1;
