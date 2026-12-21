@@ -72,16 +72,18 @@ path(G,U,V,[U|P]) :-
     path(G,W,V,P).
 
 connected(G) :-
-    forall(
-        vertex_pair(G,U,V),
-        path(G,U,V,_)
-    ).
+    not(connected_counterexample(G)).
+
+connected_counterexample(G) :-
+    vertex_pair(G,U,V),
+    not(path(G,U,V,_)).
 
 strongly_connected(G) :-
-    forall(
-        vertex_pair(G,U,V),
-        mutual_path(G,U,V)
-    ).
+    not(strongly_connected_counterexample(G)).
+
+strongly_connected_counterexample(G) :-
+    vertex_pair(G,U,V),
+    not(mutual_path(G,U,V)).
 
 %subgraph(G, Vs, SubG).
 
@@ -89,13 +91,6 @@ strongly_connected(G) :-
 % control
 not(X) :- call(X), !, fail.
 not(_).
-
-forall(P, Q) :-
-    not(counterexample(P,Q)).
-
-counterexample(P,Q) :-
-    call(P),
-    not(Q).
 
 vertex_pair(G,U,V) :-
     vertex(G,U),
@@ -111,10 +106,11 @@ mutual_path(G,U,V) :-
 
 %complete(G).  if G is graph true, else fail. 
 complete(G) :-
-    forall(
-        distinct_vertices(G,U,V),
-        adjacent(G,U,V)
-    ).
+    not(complete_counterexample(G)).
+
+complete_counterexample(G) :-
+    distinct_vertices(G,U,V),
+    not(adjacent(G,U,V)).
 
 %generate_kn(N,G).  generate complete N dimension graph.
 generate_kn(N,G) :-

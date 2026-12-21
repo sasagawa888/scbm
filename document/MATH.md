@@ -195,13 +195,7 @@ Example:
 
 % example goes here
 
-## Logic Control
-forall(P,Q)
-
-Description: Succeeds if Q holds for all P
-Example:
-
-% example goes here
+For `forall/2`, load `use_module(stdlib).` separately.
 
 ## Topology
 topology(O,Z)

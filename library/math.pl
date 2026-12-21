@@ -12,7 +12,7 @@
   ============================================================
 */
 :- module(math,[union/3,intersection/3,difference/3,subset/2,eqset/2,
-                powerset/2,permutation/2,forall/2,topology/2,topology_space/2,
+                powerset/2,permutation/2,topology/2,topology_space/2,
                 map_val/3,map_set/3,map_prod/3,surjection/3,injection/3,
                 list_map/2,map_list/2,map_inv/2,map_list/2,
                 perm_prod/3,perm_inv/2,perm_div/3,perm_ident/2,perm_inversion/2,perm_sign/2,
@@ -107,20 +107,15 @@ permutation(List, [Elem|Perm]) :-
     select(Elem, List, Rest),
     permutation(Rest, Perm).
 
-% control
-forall(P, Q) :-
-    not(forall_counterexample(P, Q)).
-
-forall_counterexample(P, Q) :-
-    call(P),
-    not(Q).
-
-
 % topology 
 topology(O,Z) :-
     member([],O),!,
     member(Z,O),!,
-    forall(select2(O,[X,Y]),topology1([X,Y],O)),!.
+    not(topology_counterexample(O)),!.
+
+topology_counterexample(O) :-
+    select2(O,[X,Y]),
+    not(topology1([X,Y],O)).
 
 select2(O,[X,Y]) :-
     select(X,O,O1),
@@ -187,8 +182,11 @@ surjection(F,S,T) :-
 % injection([a:1,b:2,c:3],[1,2,3],_). yes
 % injection([a:1,a:2,c:3],[1,2,3],_). no(false)
 injection(F,S,_) :-
-    forall(math_select2(S,[X,Y]),
-           (mapval(F,X,X1),mapval(F,Y,Y1),X1 \== Y1)).
+    not(injection_counterexample(F,S)).
+
+injection_counterexample(F,S) :-
+    math_select2(S,[X,Y]),
+    not((mapval(F,X,X1),mapval(F,Y,Y1),X1 \== Y1)).
 
 
 

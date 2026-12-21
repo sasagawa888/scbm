@@ -1,34 +1,5 @@
 :- module(iso,[sub_atom/5,numbervars/3,'$VAR'/1,term_variables/2,
-               unify_with_occurs_check/2,once/1,maplist/2,maplist/3]).
-
-% Resolve names read before the corresponding predicate was defined.
-maplist_pred(P, Arity, Name) :-
-    current_predicate(Indicator),
-    Indicator = Name/Arity,
-    Name = P, !.
-maplist_pred(P, _, P).
-
-maplist(P, Xs) :-
-    atom(P),
-    maplist_pred(P, 1, Name),
-    maplist_(Name, Xs).
-
-maplist(P, Xs, Ys) :-
-    atom(P),
-    maplist_pred(P, 2, Name),
-    maplist_(Name, Xs, Ys).
-
-maplist_(_, []).
-maplist_(P, [X|Xs]) :-
-    Goal =.. [P,X],
-    call(Goal),
-    maplist_(P, Xs).
-
-maplist_(_, [], []).
-maplist_(P, [X|Xs], [Y|Ys]) :-
-    Goal =.. [P,X,Y],
-    call(Goal),
-    maplist_(P, Xs, Ys).
+               unify_with_occurs_check/2,once/1]).
 
 once(Goal) :-
     call(Goal),

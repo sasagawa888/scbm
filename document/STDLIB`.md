@@ -17,7 +17,7 @@ The module exports the following predicates:
 
 ```prolog
 :- module(stdlib, [append/3, between/3, member/2,
-                  select/3, repeat/0, length/2, not/1]).
+                  select/3, repeat/0, length/2, not/1, forall/2, maplist/2, maplist/3]).
 ```
 
 ### Predicate Summary
@@ -31,6 +31,9 @@ The module exports the following predicates:
 | `repeat/0` | Succeed indefinitely on backtracking | Unbounded |
 | `length/2` | Compute the length of a finite, proper list | Deterministic for an instantiated finite list |
 | `not/1` | Succeed when a goal fails | At most one success |
+| `forall/2` | Check a goal for every solution of a generator | At most one success |
+| `maplist/2` | Call a unary predicate on each element | Enumerates combinations of solutions |
+| `maplist/3` | Call a binary predicate on corresponding elements | Enumerates combinations of solutions |
 
 ## Predicate Reference
 
@@ -251,6 +254,35 @@ no
 
 The predicate is most useful when the variables involved in the tested goal are sufficiently instantiated.
 
+### `forall(Generator, Test)`
+
+Succeeds if `Test` succeeds at least once for every solution of `Generator`.
+An empty generator succeeds vacuously. Bindings made inside the check do
+not escape. Pass single callable goals, using helpers for conjunctions
+or disjunctions.
+
+```prolog
+?- forall(member(X, [1,2]), integer(X)).
+yes
+
+?- forall(member(X, [1,a]), integer(X)).
+no
+```
+
+### `maplist(P, Xs)` and `maplist(P, Xs, Ys)`
+
+Pass the predicate name as an atom. The two-argument form calls `P(X)`
+for each element of `Xs`. The three-argument form calls `P(X,Y)` for each
+pair of corresponding elements. Both lists must have the same length.
+
+```prolog
+?- maplist(integer, [1,2]).
+yes
+
+?- maplist(succ, [1,2], Ys).
+Ys = [2,3].
+```
+
 ## Operational Notes
 
 - These predicates are provided through the standard library rather than requiring user programs to define them individually.
@@ -266,7 +298,7 @@ The predicate is most useful when the variables involved in the tested goal are 
 % standard library
 :- module(stdlib,
           [append/3,between/3,member/2,
-           select/3,repeat/0,length/2,not/1]).
+           select/3,repeat/0,length/2,not/1,forall/2, maplist/2, maplist/3]).
 
 append([], Ys, Ys).
 append([X|Xs], Ys, [X|Zs]) :-
@@ -298,4 +330,40 @@ length([_|Xs], N) :-
 % Negation as failure
 not(X) :- call(X), !, fail.
 not(_).
+
+forall(P, Q) :-
+    not(forall_counterexample(P, Q)).
+
+forall_counterexample(P, Q) :-
+    call(P),
+    not(Q).
+
+% Resolve names read before the corresponding predicate was defined.
+maplist_pred(P, Arity, Name) :-
+    current_predicate(Indicator),
+    Indicator = Name/Arity,
+    Name = P, !.
+maplist_pred(P, _, P).
+
+maplist(P, Xs) :-
+    atom(P),
+    maplist_pred(P, 1, Name),
+    maplist_(Name, Xs).
+
+maplist(P, Xs, Ys) :-
+    atom(P),
+    maplist_pred(P, 2, Name),
+    maplist_(Name, Xs, Ys).
+
+maplist_(_, []).
+maplist_(P, [X|Xs]) :-
+    Goal =.. [P,X],
+    call(Goal),
+    maplist_(P, Xs).
+
+maplist_(_, [], []).
+maplist_(P, [X|Xs], [Y|Ys]) :-
+    Goal =.. [P,X,Y],
+    call(Goal),
+    maplist_(P, Xs, Ys).
 ```

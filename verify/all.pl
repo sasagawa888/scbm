@@ -139,6 +139,13 @@ test(string) :-
     verify($asdf$ = $asdf$),
     verify($asdf$ \= $qwer$).
 
+test(forall) :-
+    verify(forall(member(X,[1,2]),integer(X))),
+    verify(var(X)),
+    verify(not(forall(member(Y,[1,a]),integer(Y)))),
+    verify(forall(fail,fail)),
+    verify(not(forall(true,fail))).
+
 test(maplist) :-
     verify(maplist(integer,[])),
     verify(maplist(integer,[1,2])),
