@@ -606,8 +606,8 @@ Succeeds if Term is a compound term (structure).
 Succeeds if Term contains no variables.
 
 ### □ once(Goal)
-Executes Goal and returns only the first solution.  
-Prevents further backtracking.
+Load the ISO library with `:- use_module(iso).` before use.
+Keeps only the first solution of Goal. As with `call/1`, wrap conjunctions and disjunctions in a helper predicate.
 
 ### □ atom_codes(Atom,Codes)
 Converts between Atom and its list of character codes Codes.

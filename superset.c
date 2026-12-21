@@ -151,34 +151,6 @@ int b_maplist(int arglist, int rest, int th)
     return (NO);
 }
 
-int b_once(int arglist, int rest, int th)
-{
-    int n, ind, arg1;
-
-    n = length(arglist);
-    ind = makeind("once", n, th);
-    if (n == 1) {
-	arg1 = car(arglist);
-
-	if (wide_variable_p(arg1))
-	    exception(INSTANTIATION_ERR, ind, arg1, th);
-	if (!callablep(arg1))
-	    exception(NOT_CALLABLE, ind, arg1, th);
-	if (wide_variable_p(arg1))
-	    exception(INSTANTIATION_ERR, ind, arg1, th);
-	if (atom_constant_p(arg1))
-	    arg1 = makeatom(GET_NAME(arg1), PRED);
-
-	if (prove_all(arg1, sp[th], th) == YES)
-	    return (prove_all(rest, sp[th], th));
-	else
-	    return (NO);
-    }
-    exception(ARITY_ERR, ind, arglist, th);
-    return (NO);
-}
-
-
 int b_compound(int arglist, int rest, int th)
 {
     int n, ind, arg1;

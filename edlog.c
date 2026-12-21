@@ -4225,7 +4225,7 @@ static const char *predicates_data1[] = {
     "Check if X is compound.",
     "once",
     "once(X)",
-    "call X only once.",
+    "Keep the first solution of X. Requires use_module(iso).",
     "atom_codes",
     "atom_codes(Atom,List)",
     "Convert a list to an atom, or convert an atom or an integer to a list.",

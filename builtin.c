@@ -179,7 +179,6 @@ void init_builtin(void)
     defbuiltin("maplist", b_maplist, list2(2, 3));
     defbuiltin("compound", b_compound, 1);
     defbuiltin("ground", b_ground, 1);
-    defbuiltin("once", b_once, 1);
     defbuiltin("atom_codes", b_atom_codes, 2);
     defbuiltin("atom_chars", b_atom_chars, 2);
     defbuiltin("char_code", b_char_code, 2);

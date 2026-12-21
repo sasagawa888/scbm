@@ -139,6 +139,19 @@ test(string) :-
     verify($asdf$ = $asdf$),
     verify($asdf$ \= $qwer$).
 
+test(once) :-
+    verify(once(true)),
+    verify(not(once(fail))),
+    verify(not(once_retry)),
+    findall(X, once(member(X,[a,b])), First),
+    verify(First == [a]),
+    findall(Y, (member(Y,[a,b]), once(true)), Outer),
+    verify(Outer == [a,b]).
+
+once_retry :-
+    once(member(X,[a,b])),
+    X = b.
+
 test(true_fail_not) :-
     verify(true),
     verify(not(fail)),

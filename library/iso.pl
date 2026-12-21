@@ -1,5 +1,9 @@
 :- module(iso,[sub_atom/5,numbervars/3,'$VAR'/1,term_variables/2,
-               unify_with_occurs_check/2]).
+               unify_with_occurs_check/2,once/1]).
+
+once(Goal) :-
+    call(Goal),
+    !.
 
 
 % sub_atom(+Atom, ?Before, ?Length, ?After, ?SubAtom)

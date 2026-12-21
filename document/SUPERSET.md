@@ -26,8 +26,6 @@ The following extension functions respect ISO-Prolog as much as possible, but th
 
 - ground/1
 
-- once/1
-
 - atom_codes/2
 
 - atom_chars/2
@@ -108,6 +106,7 @@ In SCBM, only simple predicates can be defined dynamically. By design, individua
 
 -? use_module(iso).
 
+- once/1
 - sub_atom/5
 - numbervers/2
 - term_variables/2
