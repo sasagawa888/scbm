@@ -545,10 +545,13 @@ gen_head1([X|Xs],N) :-
 gen_SCBM_function :-
     write('static int user_scbm(int pred, int arity, int clause, int arglist, int rest, int th){'),nl,
     write('void *next;'),nl,
-    write('int arg1,arg2,arg3,arg4,arg5,aeg6,arg7,arg8,arg9,arg10,subr_number,front,back,i,callpred,callprop,dyn_pred'),
+    write('int arg1,arg2,arg3,arg4,arg5,arg6,arg7,arg8,arg9,arg10,subr_number,front,back,i,callpred,callprop,dyn_pred'),
     gen_all_variable,write(';'),nl,
     write('int body[50][THREADSIZE], body1[50][THREADSIZE];'),nl,
-    write('if(!call_flag[th]){pc[th] = 0; lp[th] = 0; op[th] = 0; proof[th] = 0;}'),nl,
+    % Independent proofs allocate above the caller's live lists and objects.
+    % call/1 instead replaces a goal in the current sequence (return(i)).
+    write('int proof_result, saved_pc = pc[th], saved_lp = lp[th], saved_op = op[th];'),nl,
+    write('if(!call_flag[th]){pc[th] = NIL; if(saved_pc == NIL) proof[th] = 0;}'),nl,
     gen_pred_switch,
     write('loop:'),nl,
     write('if(pc[th] == NIL) goto success;'),nl,
@@ -562,6 +565,9 @@ gen_SCBM_function :-
     gen_meta_call,
     gen_SCBM_function4,
     gen_SCBM_function5,
+    write('finish_proof:'),nl,
+    write('pc[th] = saved_pc; lp[th] = saved_lp; op[th] = saved_op;'),nl,
+    write('return(proof_result);'),nl,
     write('}'),nl.
 
 gen_all_variable :-
@@ -687,9 +693,9 @@ gen_SCBM_function31(P,A,[C|Cs],N) :-
 gen_SCBM_function4 :-
     write('success:'),nl,
     write('if(Sback(pc[th],th) == NIL){'),nl,
-    write('if(Jprove_all(rest,Jget_sp(th),th) == YES) {Jset_proof(proof[th],th); return(YES);}'),nl,
+    write('if(Jprove_all(rest,Jget_sp(th),th) == YES) {Jset_proof(proof[th],th); proof_result = YES; goto finish_proof;}'),nl,
     write('pc[th] = Sbacktrack1(pc[th],th);'),nl,
-    write('if (pc[th] == NIL) return(NO);'),nl,
+    write('if (pc[th] == NIL) {proof_result = NO; goto finish_proof;}'),nl,
     write('else goto loop;}'),nl,
     write('else{pc[th]=Sback(pc[th],th);goto loop;}'),nl,nl.
 
@@ -698,12 +704,12 @@ gen_SCBM_function5 :-
     write('allfail:'),nl,
     write('Sreset_choice(th);'),nl,
     write('pc[th] = Sbacktrack2(pc[th],th);'),nl,
-    write('if(pc[th] == NIL) {Jset_proof(proof[th],th); return(NO);}'),nl,
+    write('if(pc[th] == NIL) {Jset_proof(proof[th],th); proof_result = NO; goto finish_proof;}'),nl,
     write('else goto loop;'),nl,
     write('failse:'),nl,
     % Check FIRST_SCBM on the failed goal before moving to its predecessor.
     write('pc[th] = Sbacktrack2(pc[th],th);'),nl,
-    write('if (pc[th] == NIL) {Jset_proof(proof[th],th); return(NO);}'),nl,
+    write('if (pc[th] == NIL) {Jset_proof(proof[th],th); proof_result = NO; goto finish_proof;}'),nl,
     write('else goto loop;'),nl.
    
 
@@ -982,7 +988,8 @@ gen_nondet_body1((X,Y),A,M,N,H,P,V,T,C) :-
 % dyn dynamic
 gen_nondet_body1((X,Y),A,M,N,H,P,V,T,C) :-
     functor(X,Pred,Arity),
-    type(Pred,Arity,dyn),
+    % Declared predicates without initial clauses have no type/3 entry.
+    n_dynamic_predicate(Pred),
     X =.. [Pred|Args],
     gen_label([P,A,M,N,join]),
     % Match the argument cells in the dynamic fact's cdr.
