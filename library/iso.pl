@@ -1,4 +1,5 @@
-:- module(iso,[sub_atom/5,numbervars/3,'$VAR'/1,term_variables/2]).
+:- module(iso,[sub_atom/5,numbervars/3,'$VAR'/1,term_variables/2,
+               unify_with_occurs_check/2]).
 
 
 % sub_atom(+Atom, ?Before, ?Length, ?After, ?SubAtom)
@@ -68,3 +69,41 @@ append([], Ys, Ys).
 append([X|Xs], Ys, [X|Zs]) :-
     append(Xs, Ys, Zs).
 
+
+% Check each variable before binding it, including inside compound terms.
+unify_with_occurs_check(X, Y) :-
+    X == Y, !.
+unify_with_occurs_check(X, Y) :-
+    var(X), !,
+    occurs_safe(X, Y),
+    call(X = Y).
+unify_with_occurs_check(X, Y) :-
+    var(Y), !,
+    occurs_safe(Y, X),
+    call(Y = X).
+unify_with_occurs_check([H|T], [A|B]) :- !,
+    unify_with_occurs_check(H, A),
+    unify_with_occurs_check(T, B).
+unify_with_occurs_check(X, Y) :-
+    compound(X),
+    compound(Y),
+    X =.. [F|A],
+    Y =.. [F|B],
+    unify_args(A, B).
+
+unify_args([], []).
+unify_args([X|Xs], [Y|Ys]) :-
+    unify_with_occurs_check(X, Y),
+    unify_args(Xs, Ys).
+
+occurs_safe(X, Y) :-
+    var(Y), !,
+    X \== Y.
+occurs_safe(X, [H|T]) :- !,
+    occurs_safe(X, H),
+    occurs_safe(X, T).
+occurs_safe(_, Y) :-
+    atomic(Y), !.
+occurs_safe(X, Y) :-
+    Y =.. [_|A],
+    occurs_safe(X, A).

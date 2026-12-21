@@ -68,7 +68,7 @@ char builtin[BUILTIN_NUMBER][30] = {
     { "bagof" }, { "setof" }, { "findall" }, { "succ" },
     { "atom_chars" }, { "atom_concat" },
     { "current_predicate" }, { "current_op" }, { "retrieveh" },
-    { "removeh" }, { "unify_with_occurs_check" },
+    { "removeh" },
     { "get_code" }, { "get_char" }, { "get_byte" }, { "put_char" },
     { "flush_output" }, { "put_code" }, { "put_byte" },
     { "number_codes" }, { "number_chars" }, { "catch" }, { "throw" },

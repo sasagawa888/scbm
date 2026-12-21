@@ -716,6 +716,7 @@ Executes Goal. If an exception thrown by throw/1 unifies with Catcher, Recovery 
 Throws the exception Exception.
 
 ### □ unify_with_occurs_check(T1,T2)
+Load the ISO library with `:- use_module(iso).` before use.
 Performs unification with occurs-check, preventing cyclic terms.
 
 ### □ current_input(Stream)

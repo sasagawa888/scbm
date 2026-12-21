@@ -729,6 +729,7 @@ Goal 実行中に throw/1 により送出された例外が Catcher と一致し
 
 
 ### □ unify_with_occurs_check(T1,T2)
+使用前に `:- use_module(iso).` で読み込む。
 循環構造を禁止したユニフィケーションを行う。
 
 

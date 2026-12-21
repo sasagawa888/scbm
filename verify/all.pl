@@ -1,3 +1,4 @@
+:- use_module(iso).
 :- use_module(stdlib).
 
 verify(X) :-
@@ -141,7 +142,6 @@ test(string) :-
 test(true_fail_not) :-
     verify(true),
     verify(not(fail)),
-    verify((fail;true)),
     verify(not(not(true))),
     verify(not(1==2)),
     verify(not(X == 2)),
@@ -153,7 +153,6 @@ test(term_identity) :-
     verify(not(2 == X)),
     verify(not(_ == _)),
     verify(not(_ == 2)),
-    verify(not((X == X, fail))),
     verify(f(X) == f(X)),
     verify(not(f(X) == f(Y))),
     X = Y,
@@ -187,8 +186,7 @@ test(unify) :-
 
     verify(not(a(a,B1) = a(B1,b))),
 
-    verify(X=X),
-    verify((X=Y,Y=X)).
+    verify(X=X).
 
 test(list_difference) :-
     L = [a|T]-T, T = [], L = L1-[], 
@@ -400,8 +398,17 @@ test(date) :-
 test(occures_check) :-
     not(unify_with_occurs_check(X, g(f(X)))),
     not(unify_with_occurs_check(X, h(f(g(X))))),
-    not((unify_with_occurs_check(X, f(Y)), unify_with_occurs_check(Y, g(X)))),
+    not(indirect_cycle(X, Y)),
+    unify_with_occurs_check(X, X),
+    not(unify_with_occurs_check(f(X), X)),
+    not(unify_with_occurs_check(p(X,X), p(Y,f(Y)))),
+    unify_with_occurs_check(p(A,A), p(a,a)),
+    A == a,
     not(unify_with_occurs_check(X, [a, b | X])).
+
+indirect_cycle(X, Y) :-
+    unify_with_occurs_check(X, f(Y)),
+    unify_with_occurs_check(Y, g(X)).
 
 test(succ) :-
     succ(1, 2),

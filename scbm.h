@@ -1049,7 +1049,6 @@ int b_use_module(int arglist, int rest, int th);
 int b_var(int arglist, int rest, int th);
 int b_version(int arglist, int rest, int th);
 int b_n_variable_convert(int arglist, int rest, int th);
-int b_unify_with_occurs_check(int arglist, int rest, int th);
 int b_write(int arglist, int rest, int th);
 int b_writeq(int arglist, int rest, int th);
 int before_cut(int x);

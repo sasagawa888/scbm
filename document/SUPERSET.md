@@ -74,8 +74,6 @@ The following extension functions respect ISO-Prolog as much as possible, but th
 
 - throw/1
 
-- unify_with_occurs_check/2
-
 - current_input/1
 
 - current_output/1
