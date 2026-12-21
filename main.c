@@ -519,6 +519,28 @@ void init_repl(void)
     }
 }
 
+static int prepare_query(int x, char *prompt, int th)
+{
+    // A file list expands internally to a conjunction of consult goals.
+    if (listp(x)) {
+        x = list_to_ope(x, th);
+        if (!callablep(x))
+            exception(NOT_CALLABLE, makestr(prompt), x, th);
+        return (x);
+    }
+
+    if (atomp(x) && !builtinp(x) && !compiledp(x))
+        x = makepred(GET_NAME(x));
+
+    if (wide_variable_p(x))
+        exception(INSTANTIATION_ERR, makestr(prompt), x, th);
+
+    if (!simple_goal_p(x))
+        exception(NOT_CALLABLE, makestr(prompt), x, th);
+
+    return (x);
+}
+
 void query(int x, int th)
 {
     int res;
@@ -528,18 +550,7 @@ void query(int x, int th)
 	operate(x, th);
 	return;
     }
-    //[file1,file2] -> consult(file1),consult(file2).
-    if (listp(x))
-	x = list_to_ope(x, th);
-
-    if (atomp(x) && !builtinp(x) && !compiledp(x))
-	x = makepred(GET_NAME(x));
-
-    if (wide_variable_p(x))
-	exception(INSTANTIATION_ERR, makestr("?-"), x, th);
-
-    if (!callablep(x))
-	exception(NOT_CALLABLE, makestr("?-"), x, th);
+    x = prepare_query(x, "?-", th);
 
     variables[th] = listreverse(unique(varslist(x)));
     res = prove_all(addask(x, th), sp[th], th);
@@ -575,19 +586,7 @@ void query_break(int x, int th)
 	operate(x, th);
 	return;
     }
-    //[file1,file2] -> consult(file1),consult(file2).
-    if (listp(x))
-	x = list_to_ope(x, th);
-
-    if (atomp(x) && !builtinp(x) && !compiledp(x))
-	x = makepred(GET_NAME(x));
-
-    if (wide_variable_p(x))
-	exception(INSTANTIATION_ERR, makestr("?="), x, th);
-
-    if (!callablep(x)) {
-	exception(NOT_CALLABLE, makestr("?="), x, th);
-    }
+    x = prepare_query(x, "?=", th);
 
     variables_save[th] = variables[th];
     variables[th] = listreverse(unique(varslist(x)));

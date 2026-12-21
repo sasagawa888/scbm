@@ -2525,7 +2525,7 @@ int b_call(int arglist, int rest, int th)
 	if (wide_variable_p(arg1))
 	    exception(INSTANTIATION_ERR, ind, arg1, th);
 
-	if (!callablep(arg1))
+	if (!simple_goal_p(arg1))
 	    exception(NOT_CALLABLE, ind, arg1, th);
 
 	if (wide_variable_p(arg1))
@@ -2551,7 +2551,7 @@ int b_not(int arglist, int rest, int th)
 	arg1 = car(arglist);
 	if (wide_variable_p(arg1))
 	    exception(INSTANTIATION_ERR, ind, arg1, th);
-	if (!callablep(arg1))
+	if (!simple_goal_p(arg1))
 	    exception(NOT_CALLABLE, ind, arg1, th);
 
 	res = prove_all(arg1, sp[th], th);

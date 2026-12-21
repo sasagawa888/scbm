@@ -1330,6 +1330,13 @@ int heavy999p(int addr)
 }
 
 
+int simple_goal_p(int addr)
+{
+    return (!conjunctionp(addr) && !disjunctionp(addr) &&
+            !clausep(addr) && callablep(addr));
+}
+
+
 int callablep(int addr)
 {
     if (variablep(addr))
