@@ -434,7 +434,7 @@ int o_cons(int x, int y, int th)
 
 int b_n_ask(int arglist, int rest, int th)
 {
-    int n, ind, x1, x2, x3;
+    int n, ind, x1, x2;
     char c;
 
     n = length(arglist);
@@ -444,8 +444,6 @@ int b_n_ask(int arglist, int rest, int th)
 	if (child_flag)
 	    memset(output_buffer, 0, sizeof(output_buffer));
 	if (nullp(x1) || has_no_value_p(x1, th)) {
-	    if (thread_flag)
-		proof[0] = proof[0] + proof[th];
 	    return (prove_all(rest, sp[th], th));
 	    // ignore singleton e.g. X=X
 	}
@@ -456,17 +454,6 @@ int b_n_ask(int arglist, int rest, int th)
 	    x1 = cdr(x1);
 	}
 	x2 = reverse(x2);
-
-	// if multi-thread mode unify variables and return YES.
-	if (thread_flag && th != 0) {
-	    while (!nullp(x2)) {
-		x3 = convert_to_variant(car(x2), th);
-		unify(x3, copy_work(deref(car(x2), th), 0), 0);
-		x2 = cdr(x2);
-	    }
-	    proof[0] = proof[0] + proof[th];
-	    return (YES);
-	}
 
 	if (child_flag) {
 	    dialog_flag = 1;

@@ -19,7 +19,7 @@ written by kenichi sasagawa 2016/8~
 
 //global vers
 int proof[THREADSIZE];
-int nest = 0;
+static __thread int nest = 0;
 int cell_hash_table[HASHTBSIZE];
 int variant[VARIANTSIZE][THREADSIZE];
 int bigcell[BIGSIZE];
@@ -173,7 +173,7 @@ int child_buffer_end;
 int dp_trace = 0;
 
 /* multi thread */
-pthread_mutex_t mutex;
+pthread_mutex_t mutex = PTHREAD_MUTEX_INITIALIZER;
 pthread_mutex_t mutex1;
 int mt_queue[PARASIZE];
 int mt_queue_pt;
@@ -184,7 +184,6 @@ int para_output[PARASIZE];
 pthread_t mt_para_thread[PARASIZE];
 pthread_cond_t mt_cond_para[PARASIZE];
 pthread_cond_t mt_cond_main;
-pthread_cond_t mt_cond_queue;
 pthread_attr_t mt_para_attr[PARASIZE];
 size_t mt_para_size[PARASIZE];
 
@@ -673,6 +672,10 @@ int prove(int goal, int bindings, int rest, int th)
     int clause, clauses, clause1, varlis, save1, save2, res;
 
 
+    if (th && mt_cancel) {
+        nest = 0;
+        longjmp(buf3, 2);
+    }
     proof[th]++;
     if (ctrl_c_flag) {
 	if (!child_flag) {

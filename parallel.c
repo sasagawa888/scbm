@@ -794,266 +794,248 @@ int b_dp_notrace(int arglist, int rest, int th)
 
 
 // multi thread parallel functions 
-void mt_enqueue(int n)
+/* One batch at a time. The main thread prepares the whole batch before
+ * publishing it. Workers return to the FIFO in completion order. */
+static int worker_id[THREADSIZE], pending[THREADSIZE];
+static int any_goal, winner, bindings_map[THREADSIZE];
+static int transfer_term(int x, int from, int to, int *map);
+_Atomic int mt_cancel;
+static pthread_once_t pool_once = PTHREAD_ONCE_INIT;
+
+static void init_conditions(void)
+{
+    pthread_cond_init(&mt_cond_main, NULL);
+    for (int i = 1; i < THREADSIZE; i++)
+        pthread_cond_init(&mt_cond_para[i], NULL);
+}
+
+static int run_goal(int id)
+{
+    int jump = setjmp(buf3);
+    if (jump)
+        return jump == 2 ? NO : -1;
+    unbind(0, id);
+    wp[id] = wp_min[id];
+    ac[id] = cell_size + 1;
+    cp[id] = proof[id] = 0;
+    bindings_map[id] = NIL;
+    int goal = transfer_term(para_input[id], 0, id, &bindings_map[id]);
+    return prove_all(goal, sp[id], id);
+}
+
+static void *parallel(void *arg)
+{
+    int id = *(int *)arg;
+    pthread_mutex_lock(&mutex);
+    for (;;) {
+        while (!pending[id] && !parallel_exit_flag)
+            pthread_cond_wait(&mt_cond_para[id], &mutex);
+        if (parallel_exit_flag)
+            break;
+        pending[id] = 0;
+        pthread_mutex_unlock(&mutex);
+
+        int result = run_goal(id);
+
+        pthread_mutex_lock(&mutex);
+        para_output[id] = result;
+        if (any_goal && result == YES && !winner) {
+            winner = id;
+            mt_cancel = 1;
+        }
+        mt_queue[mt_queue_pt++] = id;
+        if (--active_thread == 0)
+            pthread_cond_signal(&mt_cond_main);
+    }
+    pthread_mutex_unlock(&mutex);
+    return NULL;
+}
+
+static void stop_workers(int count)
 {
     pthread_mutex_lock(&mutex);
-    mt_queue[mt_queue_pt] = n;
-    mt_queue_pt++;
-    pthread_cond_signal(&mt_cond_queue);
-    pthread_mutex_unlock(&mutex);
-}
-
-int mt_dequeue(int arg)
-{
-    int num, i;
-
-    if (mt_queue_pt == 0) {
-	pthread_mutex_lock(&mutex);
-	pthread_cond_wait(&mt_cond_queue, &mutex);
-	pthread_mutex_unlock(&mutex);
-    }
-
-    num = mt_queue[0];
-    mt_queue_pt--;
-    for (i = 0; i < mt_queue_pt; i++) {
-	mt_queue[i] = mt_queue[i + 1];
-    }
-    pthread_mutex_lock(&mutex);
-    para_input[num] = copy_work(convert_to_variable(arg, num), num);
-    para_output[num] = NIL;
-    pthread_cond_signal(&mt_cond_para[num]);
-    pthread_mutex_unlock(&mutex);
-
-    return (num);
-}
-
-int eval_para(int arg)
-{
-    int num;
-
-    num = mt_dequeue(arg);
-    return (num);
-}
-
-int query_thread(int x, int th)
-{
-    variables[th] = listreverse(unique(varslist(x)));
-    return (prove_all(addask(x, th), sp[th], th));
-}
-
-void *parallel(void *arg)
-{
-    int num = *(int *) arg;
-
-    while (1) {
-	pthread_mutex_lock(&mutex);
-	pthread_cond_wait(&mt_cond_para[num], &mutex);
-	pthread_mutex_unlock(&mutex);
-	if (parallel_exit_flag)
-	    goto exit;
-
-	int ret = setjmp(buf3);
-	if (ret == 0) {
-	    para_output[num] = query_thread(para_input[num], num);
-	} else if (ret == 1) {
-	    para_output[num] = -1;	// error
-	    ret = 0;
-	}
-	mt_enqueue(num);
-	pthread_mutex_lock(&mutex);
-	active_thread--;
-	pthread_mutex_unlock(&mutex);
-	if (active_thread == 0) {
-	    pthread_mutex_lock(&mutex);
-	    pthread_cond_signal(&mt_cond_main);
-	    pthread_mutex_unlock(&mutex);
-	}
-    }
-  exit:
-    pthread_exit(NULL);
-}
-
-void init_para(void)
-{
-    int i;
-
-    // mt_queue[1,2,3,4,...] worker thread number 
-    // mt_para_thread[1] has worker-number 1
-    // mt_para_thread[2] has worker-number 2 ... 
-    //
-    for (i = 0; i < mt_queue_num; i++) {
-	mt_queue[i] = i + 1;
-    }
-
-    for (i = 0; i < mt_queue_num; i++) {
-	pthread_create(&mt_para_thread[i + 1], NULL, parallel,
-		       &mt_queue[i]);
-    }
-
-    mt_queue_pt = mt_queue_num;
-}
-
-
-void exit_para(void)
-{
-    int i;
-
     parallel_exit_flag = 1;
-    for (i = 1; i <= mt_queue_num; i++) {
-	pthread_mutex_lock(&mutex);
-	pthread_cond_signal(&mt_cond_para[i]);
-	pthread_mutex_unlock(&mutex);
-    }
-
+    for (int i = 1; i <= count; i++)
+        pthread_cond_signal(&mt_cond_para[i]);
+    pthread_mutex_unlock(&mutex);
+    for (int i = 1; i <= count; i++)
+        pthread_join(mt_para_thread[i], NULL);
+    mt_queue_pt = mt_queue_num = thread_num = thread_flag = 0;
+    wp_max[0] = cell_size;
 }
-
 
 int b_mt_create(int arglist, int rest, int th)
 {
-    int n, ind, arg1, i, m;
+    int n = length(arglist), ind = makeind("mt_create", n, th);
+    if (n != 1)
+        exception(ARITY_ERR, ind, arglist, th);
+    int arg = car(arglist);
+    if (!integerp(arg))
+        exception(NOT_INT, ind, arg, th);
+    int count = GET_INT(arg);
+    if (th || count < 1 || count >= THREADSIZE)
+        exception(RESOURCE_ERR, ind, makestr("thread_size"), th);
+    if (thread_flag)
+        return prove_all(rest, sp[th], th);
 
-    n = length(arglist);
-    ind = makeind("mt_create", n, th);
-    if (n == 1) {
-	arg1 = car(arglist);
-
-	if (!integerp(arg1))
-	    exception(NOT_INT, ind, arg1, th);
-	if (GET_INT(arg1) > THREADSIZE)
-	    exception(RESOURCE_ERR, ind, makestr("thread_size"), th);
-
-	if (thread_flag)
-	    return (YES);
-
-	mt_queue_num = GET_INT(arg1);
-	thread_num = mt_queue_num;
-	thread_flag = 1;
-	init_para();
-	m = thread_num + 1;
-	for (i = 0; i < m; i++) {
-	    wp_min[i] = HEAPSIZE + 1 + (cell_size - HEAPSIZE) / m * i;
-	    wp_max[i] = wp_min[i] + (cell_size - HEAPSIZE) / m;
-	}
-	return (prove_all(rest, sp[th], th));
+    int size = (cell_size - HEAPSIZE) / (count + 1);
+    if (wp[0] >= HEAPSIZE + 1 + size)
+        exception(RESOURCE_ERR, ind, makestr("work area"), th);
+    pthread_once(&pool_once, init_conditions);
+    parallel_exit_flag = 0;
+    wp_max[0] = HEAPSIZE + 1 + size;
+    for (int i = 1; i <= count; i++) {
+        wp_min[i] = wp_max[i-1];
+        wp_max[i] = i == count ? cell_size : wp_min[i] + size;
+        worker_id[i] = mt_queue[i-1] = i;
+        if (pthread_create(&mt_para_thread[i], NULL, parallel, &worker_id[i])) {
+            stop_workers(i-1);
+            exception(SYSTEM_ERR, ind, makestr("pthread_create"), th);
+        }
     }
-    exception(ARITY_ERR, ind, arglist, th);
-    return (NO);
+    mt_queue_pt = mt_queue_num = thread_num = count;
+    thread_flag = 1;
+    return prove_all(rest, sp[th], th);
 }
 
 int b_mt_close(int arglist, int rest, int th)
 {
-    int n, ind;
-    n = length(arglist);
-    ind = makeind("mt_close", n, th);
-    if (n == 0) {
-
-	exit_para();
-	thread_flag = 0;
-	mt_queue_num = 0;
-	thread_num = 1;
-	return (prove_all(rest, sp[th], th));
-    }
-    exception(ARITY_ERR, ind, arglist, th);
-    return (NO);
+    int n = length(arglist), ind = makeind("mt_close", n, th);
+    if (n)
+        exception(ARITY_ERR, ind, arglist, th);
+    if (th)
+        exception(RESOURCE_ERR, ind, makestr("worker"), th);
+    if (thread_flag)
+        stop_workers(mt_queue_num);
+    return prove_all(rest, sp[th], th);
 }
 
-
-int b_mt_and(int arglist, int rest, int th)
+/* Map each unbound variable to a private variant in the destination.
+ * Each pair stores (worker variable . main variable) in both directions. */
+static int transfer_term(int x, int from, int to, int *map)
 {
-    int n, ind, arg1, i, j, pred;
-
-    n = length(arglist);
-    ind = makeind("mt_and", n, th);
-    if (n == 1) {
-	arg1 = car(arglist);
-	if (length(arg1) > mt_queue_num)
-	    exception(RESOURCE_ERR, ind, makestr("mt_queue_num"), th);
-
-
-	i = 0;
-	while (!nullp(arg1)) {
-	    pred = convert_to_variable(car(arg1), th);
-	    eval_para(pred);
-	    arg1 = cdr(arg1);
-	    i++;
-	}
-
-	active_thread = i;
-	pthread_mutex_lock(&mutex);
-	pthread_cond_wait(&mt_cond_main, &mutex);
-	pthread_mutex_unlock(&mutex);
-
-
-	// receive result from each thread
-	for (j = 1; j <= i; j++) {
-	    if (para_output[j] == NO)
-		return (NO);
-	    else if (para_output[j] == -1)
-		longjmp(buf, 1);
-
-	}
-
-	return (prove_all(rest, sp[th], th));
+    /* prove() already dereferenced the input in the main thread. */
+    if (from && variablep(x))
+        x = deref1(x, from);
+    if (variablep(x)) {
+        for (int p = *map; !nullp(p); p = cdr(p)) {
+            int pair = car(p);
+            if ((from ? car(pair) : cdr(pair)) == x)
+                return from ? cdr(pair) : car(pair);
+        }
+        int v = makevariant(to);
+        int pair = from ? wcons(x, v, to) : wcons(v, x, to);
+        *map = wcons(pair, *map, to);
+        return v;
     }
-    exception(ARITY_ERR, ind, arglist, th);
-    return (NO);
+    if (nullp(x) || !structurep(x))
+        return x;
+    int a = transfer_term(car(x), from, to, map);
+    int d = transfer_term(cdr(x), from, to, map);
+    int y = wcons(a, d, to);
+    SET_AUX(y, GET_AUX(x));
+    return y;
 }
 
-int b_mt_or(int arglist, int rest, int th)
+static int batch(int goals, int any, int target, int rest, int ind, int th)
 {
-    int n, ind, arg1, i, j;
+    int ids[THREADSIZE], inputs[THREADSIZE];
+    int count = length(goals);
+    if (count < 0 || (!target && !listp(goals)))
+        exception(NOT_LIST, ind, goals, th);
+    if (th || count > mt_queue_num)
+        exception(RESOURCE_ERR, ind, makestr("mt_queue_num"), th);
+    if (!count)
+        return any ? NO : prove_all(rest, sp[th], th);
 
-    n = length(arglist);
-    ind = makeind("mt_or", n, th);
-    if (n == 1) {
-	arg1 = car(arglist);
-	if (length(arg1) > mt_queue_num)
-	    exception(RESOURCE_ERR, ind, makestr("mt_queue_num"), th);
-
-
-	i = 0;
-	while (!nullp(arg1)) {
-	    eval_para(car(arg1));
-	    arg1 = cdr(arg1);
-	    i++;
-	}
-	active_thread = i;
-	pthread_mutex_lock(&mutex);
-	pthread_cond_wait(&mt_cond_main, &mutex);
-	pthread_mutex_unlock(&mutex);
-
-	// receive result from each thread
-	for (j = 1; j <= i; j++) {
-	    if (para_output[j] == YES)
-		goto succ;
-	    else if (para_output[j] == -1)
-		longjmp(buf, 1);
-
-	}
-	return (NO);
-
-      succ:
-	return (prove_all(rest, sp[th], th));
+    for (int i = 0; i < count; i++, goals = cdr(goals)) {
+        int goal = car(goals);
+        if (wide_variable_p(goal))
+            exception(INSTANTIATION_ERR, ind, goal, th);
+        if (!meta_goal_p(goal))
+            exception(NOT_CALLABLE, ind, goal, th);
+        inputs[i] = atom_constant_p(goal) ? makeatom(GET_NAME(goal), PRED) : goal;
     }
-    exception(ARITY_ERR, ind, arglist, th);
-    return (NO);
+    pthread_mutex_lock(&mutex);
+    int offset = 0;
+    if (target)
+        while (mt_queue[offset] != target)
+            offset++;
+    for (int i = 0; i < count; i++) {
+        ids[i] = mt_queue[offset + i];
+        para_input[ids[i]] = inputs[i];
+    }
+    mt_queue_pt -= count;
+    memmove(mt_queue + offset, mt_queue + offset + count,
+            (mt_queue_pt - offset) * sizeof(*mt_queue));
+    active_thread = count;
+    any_goal = any;
+    winner = mt_cancel = 0;
+    for (int i = 0; i < count; i++) {
+        pending[ids[i]] = 1;
+        pthread_cond_signal(&mt_cond_para[ids[i]]);
+    }
+    while (active_thread)
+        pthread_cond_wait(&mt_cond_main, &mutex);
+    mt_cancel = 0;
+    pthread_mutex_unlock(&mutex);
+
+    int ok = any ? winner != 0 : 1;
+    for (int i = 0; i < count; i++) {
+        int id = ids[i];
+        proof[0] += proof[id];
+        if (para_output[id] == -1)
+            longjmp(buf, 1);
+        if (!any && para_output[id] != YES)
+            ok = 0;
+    }
+    if (!ok)
+        return NO;
+
+    int saved = sp[0];
+    for (int i = 0; i < count; i++) {
+        int id = ids[i];
+        if (any && id != winner)
+            continue;
+        for (int p = bindings_map[id]; !nullp(p); p = cdr(p)) {
+            int pair = car(p);
+            int value = transfer_term(car(pair), id, 0, &bindings_map[id]);
+            if (unify(cdr(pair), value, 0) != YES) {
+                unbind(saved, 0);
+                return NO;
+            }
+        }
+    }
+    return prove_all(rest, sp[0], 0);
 }
 
-
-int b_mt_prove(int arglist, int rest, int th)
+int b_mt_and(int args, int rest, int th)
 {
-    int n, ind, arg1, arg2;
+    int n = length(args), ind = makeind("mt_and", n, th);
+    if (n != 1)
+        exception(ARITY_ERR, ind, args, th);
+    return batch(car(args), 0, 0, rest, ind, th);
+}
 
-    n = length(arglist);
-    ind = makeind("mt_prove", n, th);
-    if (n == 2) {
-	arg1 = car(arglist);
-	arg2 = cadr(arglist);
+int b_mt_or(int args, int rest, int th)
+{
+    int n = length(args), ind = makeind("mt_or", n, th);
+    if (n != 1)
+        exception(ARITY_ERR, ind, args, th);
+    return batch(car(args), 1, 0, rest, ind, th);
+}
 
-	return (prove_all(arg2, sp[GET_INT(arg1)], GET_INT(arg1)));
-    }
-    exception(ARITY_ERR, ind, arglist, th);
-    return (NO);
+int b_mt_prove(int args, int rest, int th)
+{
+    int n = length(args), ind = makeind("mt_prove", n, th);
+    if (n != 2)
+        exception(ARITY_ERR, ind, args, th);
+    if (!integerp(car(args)))
+        exception(NOT_INT, ind, car(args), th);
+    int id = GET_INT(car(args));
+    if (id < 1 || id > mt_queue_num)
+        exception(RESOURCE_ERR, ind, makestr("thread_size"), th);
+    return batch(wcons(cadr(args), NIL, th), 0, id, rest, ind, th);
 }
 
 void print_ascii(char *str)
