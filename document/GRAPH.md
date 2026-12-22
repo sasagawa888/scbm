@@ -89,6 +89,7 @@ false.
 
 Description:
 Checks whether the graph G is connected (there is a path between any two vertices).
+For directed graphs, this checks weak connectivity by ignoring edge direction.
 
 Example:
 

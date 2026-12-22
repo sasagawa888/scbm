@@ -62,28 +62,45 @@ adjacent(G,U,V) :-
 adjacent(G,U,V) :-
     edge(G,V,U).
 
-%connected(G).
-path(G,U,V,[U,V]) :-
-    adjacent(G,U,V).
-
-path(G,U,V,[U|P]) :-
-    adjacent(G,U,W),
-    U \= W,
-    path(G,W,V,P).
-
+% A directed graph is strongly connected if one vertex can reach
+% every vertex both in the original graph and with all edges reversed.
 connected(G) :-
-    not(connected_counterexample(G)).
-
-connected_counterexample(G) :-
-    vertex_pair(G,U,V),
-    not(path(G,U,V,_)).
+    reaches_all(G,weak).
 
 strongly_connected(G) :-
-    not(strongly_connected_counterexample(G)).
+    undirected_graph(G), !,
+    connected(G).
+strongly_connected(G) :-
+    reaches_all(G,forward),
+    reaches_all(G,backward).
 
-strongly_connected_counterexample(G) :-
-    vertex_pair(G,U,V),
-    not(mutual_path(G,U,V)).
+reaches_all(G,_) :-
+    arg(1,G,[]).
+reaches_all(G,Mode) :-
+    arg(1,G,[Start|Vs]),
+    explore(G,Mode,[Start],[],Seen),
+    all_seen(Vs,Seen).
+
+explore(_,_,[],Seen,Seen).
+explore(G,Mode,[U|Rest],Seen,Result) :-
+    member(U,Seen), !,
+    explore(G,Mode,Rest,Seen,Result).
+explore(G,Mode,[U|Rest],Seen,Result) :-
+    findall(V,step(G,Mode,U,V),Next),
+    append(Next,Rest,Pending),
+    explore(G,Mode,Pending,[U|Seen],Result).
+
+step(G,weak,U,V) :- adjacent(G,U,V).
+step(G,forward,U,V) :- edge(G,U,V).
+step(G,backward,U,V) :- edge(G,V,U).
+
+undirected_graph(G) :- type(G,undirected).
+undirected_graph(G) :- type(G,undirected_weight).
+
+all_seen([],_).
+all_seen([U|Us],Seen) :-
+    member(U,Seen),
+    all_seen(Us,Seen).
 
 %subgraph(G, Vs, SubG).
 
@@ -99,10 +116,6 @@ vertex_pair(G,U,V) :-
 distinct_vertices(G,U,V) :-
     vertex_pair(G,U,V),
     U \= V.
-
-mutual_path(G,U,V) :-
-    path(G,U,V,_),
-    path(G,V,U,_).
 
 %complete(G).  if G is graph true, else fail. 
 complete(G) :-
