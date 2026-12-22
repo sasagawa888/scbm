@@ -1,31 +1,67 @@
 # JSON
-JSON library for using API of ChatGPT.
 
-# usage
+The JSON library converts between Prolog terms and a Prolog representation
+of JSON. It does not call the ChatGPT API.
 
-invoke -d option and use json library.
+## Usage
 
+Start SCBM from the repository root with `./scbm`. Double-quoted strings
+are enabled by default.
 
-```
-npl -d
-
-use_module(json).
-
+```prolog
+?- use_module(json).
+yes
 ?- term_json(foo(1),J).
 J = {"predicate":"foo","argument":[1]} .
 yes
-?- 
 ```
 
+## Conversion
 
-# Spec 
+In `term_json(Term,Json)`, leave Json unbound to encode a Prolog term,
+or leave Term unbound to decode a JSON-shaped Prolog term. Json is a
+structured value. For example, the object above is a Prolog term with
+string keys and a list of arguments.
 
-term_json(Term,Json).
+## Strings and Unicode
 
-if Term is variable, get Prolog term converted from JSON.
-if Json is variable, get Json code converter from Prolog term.
+SCBM uses double quotes for strings. Encoding now preserves strings,
+including empty strings and Unicode, at the top level and inside compound
+terms and lists. Previously the output could remain unbound.
 
+```prolog
+?- term_json("abc",J).
+J = "abc" .
+yes
+?- term_json(foo("日本語"),J).
+J = {"predicate":"foo","argument":["日本語"]} .
+yes
 ```
+
+Decoding retains the existing conventions. Ordinary nonempty strings
+become atoms, "true" and "null" become `'@true'` and `'@null'`, and
+the empty string remains a string. The original distinction between an
+atom and a string is therefore lost on a round trip.
+
+## Getting text
+
+For simple values like the example below, use `string_term(Text,J)` with
+a fresh Text variable. Use `write(Text)` to print its contents.
+
+```prolog
+?- term_json(foo("日本語"),J), string_term(Text,J), write(Text), nl.
+{"predicate":"foo","argument":["日本語"]}
+```
+
+This uses SCBM's Prolog printer. Unicode is printed directly. The printer
+does not reliably produce JSON escapes for embedded double quotes,
+backslashes or control characters such as newlines. Use a JSON serializer
+for arbitrary API payloads. Likewise, passing raw JSON text to
+`term_json/2` treats it as a string and does not parse an object.
+
+## Examples for regression testing
+
+```prolog
 test(predicate) :-
     term_json(foo(1),J),
     J = {"predicate":"foo","argument":[1]}.
@@ -68,10 +104,3 @@ test(rbasic) :-
     term_json(T,J),
     T = [id=1,id=2].
 ```
-
-# Unicode
-Unicode is displayed as is. It will not be converted into escape sequences. The purpose of this library is communication with ChatGPT, and using Unicode directly is not a problem.
-
-
-# Strings
-SCBM uses double quotes for strings by default, including in the JSON module. For example, `"abc"` is a string.

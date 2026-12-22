@@ -14,8 +14,8 @@ term_json(T,J) :-
     var(T),
     json_to_term(J,T).
 
-term_to_json(X,J) :-
-    string(X).
+term_to_json(X,X) :-
+    string(X), !.
 
 term_to_json('@true',"true").
 
