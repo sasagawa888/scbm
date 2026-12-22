@@ -388,6 +388,12 @@ test(setof) :-
     setof(Child, Parent^parent(Parent, Child), UniqueChildren),
     UniqueChildren = [bob, mary].
 
+test(bagof_mismatch) :-
+    not(bagof(a, true, [b])).
+
+test(setof_mismatch) :-
+    not(setof(a, true, [b])).
+
 test(findall) :-
       findall(Child, parent(_, Child), AllChildren), AllChildren = [mary, bob, mary, bob].
 

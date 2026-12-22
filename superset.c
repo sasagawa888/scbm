@@ -188,8 +188,8 @@ int b_bagof(int arglist, int rest, int th)
 
 	while (!nullp(lis)) {
 	    apply_unify(caar(lis));
-	    unify(arg3, listreverse(cdar(lis)), th);
-	    if (prove_all(rest, sp[th], th) == YES)
+	    if (unify(arg3, listreverse(cdar(lis)), th) == YES &&
+		prove_all(rest, sp[th], th) == YES)
 		return (YES);
 
 	    wp[th] = save1;
@@ -228,8 +228,8 @@ int b_setof(int arglist, int rest, int th)
 	lis = reverse(bag_list);
 	while (!nullp(lis)) {
 	    apply_unify(caar(lis));
-	    unify(arg3, sort(remove_duplicate(cdar(lis))), th);
-	    if (prove_all(rest, sp[th], th) == YES)
+	    if (unify(arg3, sort(remove_duplicate(cdar(lis))), th) == YES &&
+		prove_all(rest, sp[th], th) == YES)
 		return (YES);
 
 	    wp[th] = save1;
@@ -1779,6 +1779,8 @@ int b_dynamic(int arglist, int rest, int th)
 	if (!indicatorp(arg1))
 	    exception(NOT_INDICATOR, ind, arg1, th);
 
+	if (atomp(cadr(arg1)))
+	    heap[makepred(GET_NAME(cadr(arg1)))].dynamic_declared = 1;
 	dynamic_list = cons(cadr(arg1), dynamic_list);
 	return (prove_all(rest, sp[th], th));
     }

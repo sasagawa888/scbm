@@ -6,6 +6,23 @@ trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 ln -s "$root" scbm
 export HOME="$tmp" SCBM_HOME="$root"
+# Interpreted declarations survive another consult and removal of the last fact.
+echo 'other_fact(ok).' > other.pl
+"$root/scbm" -r > interpreted.log 2>&1 <<'PL'
+['./scbm/verify/dyn.pl'].
+not(dyn1(zzz)),write(empty_before),nl.
+['./other.pl'].
+other_fact(ok),test_fail_then_assert(no,yes),write(assert_ok),nl.
+retractall(dyn1(_)),not(dyn1(zzz)),write(empty_after),nl.
+not(dyn1(a,b)),write(shared_name),nl.
+missing_dyn(zzz).
+halt.
+PL
+cat interpreted.log
+for marker in empty_before assert_ok empty_after shared_name 'Existence error missing_dyn(zzz)'; do
+    grep -Fq "$marker" interpreted.log
+done
+
 cat > empty.pl <<'PL'
 :- dynamic(dyn1/1).
 get_dyn1(X) :- dyn1(X).

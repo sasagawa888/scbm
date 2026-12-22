@@ -4,6 +4,8 @@
 :- use_module(dcg).
 
 ## Spec
+SCBM does not support compiling DCG rules that contain a cut (`!`) inside a disjunction (`;`), such as `branch --> ([a], !, [b] ; [c]).`
+
 □ phrase/2
 
 phrase(DCGBody, List)

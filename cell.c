@@ -185,6 +185,7 @@ int makeatom1(char *pname, int property)
 
     addr = freshcell();
     SET_TAG(addr, SINGLE);
+    heap[addr].dynamic_declared = 0;
     str = (char *) malloc(strlen(pname) + 1);
     if (str == NULL)
 	exception(SYSTEM_ERR, makestr("makeatom"), NIL, 0);

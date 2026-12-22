@@ -763,6 +763,9 @@ int prove(int goal, int bindings, int rest, int th)
 	}
 
 	if (clauses == NIL) {
+	    int pred = atomp(goal) ? goal : car(goal);
+	    if (heap[pred].dynamic_declared)
+		return (NO);
 	    if (exist_flag == YES)
 		exception(EXISTENCE_ERR, NIL, goal, th);
 	    else if (exist_flag == NO)

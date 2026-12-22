@@ -127,7 +127,8 @@ typedef struct __attribute__((packed)){
     int var;
     int arity;
     flag flag;
-    char tag;
+    unsigned char tag : 7;
+    unsigned char dynamic_declared : 1;  /* PRED symbol, shared by all arities */
     unsigned char option;
     char trace;
 
