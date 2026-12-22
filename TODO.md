@@ -16,6 +16,43 @@
   probe(X) :- Goal = dyn1(X), call(Goal).
   ```
 
+## 2026-12-23 の変更検証
+
+1.98（`c35e464c`）から 2.00（`16d65a07`）までの10コミットを対象に、GCC 13.3.0 で検証。
+2.00 の標準ビルドでは `sh verify/regression.sh` の全31スイート（`all.pl` の74件を含む）と
+`python3 verify/mt.py` の1,085件が成功した。
+
+- [ ] `library/python.pl` の `send_python/2` が、標準出力と第2引数が一致しない場合も成功する。
+  `make library/python.o` 後、`print(3, end="")` だけを書いた `sum.py` を用意し、
+  `use_module(python).` を実行して次の2件を比較する。
+
+  ```prolog
+  ?- send_python('sum.py',"4").       % 実際は yes、期待は no
+  ?- send_python('sum.py',X),X="4".   % 期待どおり no
+  ```
+
+  `compile_file('./library/python.pl',c).` の生成結果では、`Junify` の失敗時も
+  直後の `return(Jprove_all(...))` に進む。1.98 では Python モジュールの
+  コンパイル自体が失敗したため、発生時期は未確定。
+
+- [ ] `document/PARA2.md` の並列ソート例を単独で読み込み `para(X).` を実行すると、
+  `append/3` の存在エラーになる。例の先頭に `:- use_module(stdlib).` を追加した
+  一時ファイルでは `para(X),seq(Y),X==Y.` が成功した。
+
+- [ ] 保留中のサニタイザ検証で、ASan 有効時に正常なソースを読み込めない問題を確認。
+  新しい作業ディレクトリで以下を実行すると、1.98 と 2.00 の両方で
+  `verify/all.pl` 6行目に `Syntax error expected operator call(Goal)` が出る。
+
+  ```sh
+  export SCBM_HOME="$PWD" ASAN_OPTIONS=detect_leaks=0
+  make scbm CFLAGS='-O1 -g -fsanitize=address,undefined -fno-omit-frame-pointer -no-pie'
+  printf "['verify/all.pl'].\nhalt.\n" | ./scbm -r
+  ```
+
+  2.00 の併用ビルドでは全31スイートが失敗し、回帰ログに ASan・UBSan の診断はなかった。
+  各条件で別途ビルドし、ASan 単独でも同じ構文エラーを確認。サニタイザなしでは
+  `all.pl` が完走し、UBSan 単独では全31スイートが成功した。リーク検査は未実施。
+
 ## 2026-12-22 の変更検証
 
 前日版 `3b87d2a6` と当日版 `39566e25`（11コミット分）を別々の一時ディレクトリで
