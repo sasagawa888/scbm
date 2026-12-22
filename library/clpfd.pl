@@ -20,52 +20,52 @@ label(X,Y) :- n_label(X,Y).
 X #= Y+Z :-
     integer(X),
     var(Y),
-    integer(Z),
+    integer(Z), !,
     R is X-Z,
     n_add_constraint(Y #= R),
     Y is R.
 X #= Y+Z :-
     var(X),
     integer(Y),
-    integer(Z),
+    integer(Z), !,
     X is Y+Z.
 X #= Y-Z :-
     var(X),
     integer(Y),
-    integer(Z),
+    integer(Z), !,
     X is Y-Z.
 X #= Y*Z :-
     var(X),
     integer(Y),
-    integer(Z),
+    integer(Z), !,
     X is Y*Z.
 X #= Y :-
     n_add_constraint(X #= Y).
 
 X #> Y :-
     integer(X),
-    integer(Y),
+    integer(Y), !,
     X > Y.
 X #> Y :-
     n_add_constraint(X #> Y).
 
 X #>= Y :-
     integer(X),
-    integer(Y),
+    integer(Y), !,
     X >= Y.
 X #>= Y :-
     n_add_constraint(X #>= Y).
 
 X #< Y :-
     integer(X),
-    integer(Y),
+    integer(Y), !,
     X < Y.
 X #< Y :-
     n_add_constraint(X #< Y).
 
 X #<= Y :-
     integer(X),
-    integer(Y),
+    integer(Y), !,
     X =< Y.
 X #<= Y :-
     n_add_constraint(X #<= Y).

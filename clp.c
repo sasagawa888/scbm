@@ -200,7 +200,7 @@ int fd_removed_p(int idx, int x)
 {
     int i;
 
-    if (idx > fd_len[idx])
+    if (x > fd_len[idx])
 	return (0);
     for (i = 0; i < fd_rem_idx[idx]; i++) {
 	if (fd_removed[idx][i] == x)
@@ -210,134 +210,45 @@ int fd_removed_p(int idx, int x)
     return (0);
 }
 
-void increment(int idx)
+/* Advance one variable, carrying to its left when no candidate remains.
+ * Only assigned all_different variables have entries on the stack. */
+static int advance_domain(int i)
 {
-    fd_domain[idx]++;
-    if (fd_unique[idx] == 0) {
-	if (fd_removed_p(idx, fd_domain[idx]))
-	    fd_domain[idx]++;
-	return;
-    } else {
-	while (1) {
-	    if (fd_duplicate(fd_domain[idx] + fd_min[idx]))
-		fd_domain[idx]++;
-	    else if (fd_removed_p(idx, fd_domain[idx]))
-		fd_domain[idx]++;
-	    else
-		break;
+    for (; i >= 0; i--) {
+	if (fd_unique[i] && fd_domain[i] != UNBOUND)
+	    fd_pop();
+	while (++fd_domain[i] <= fd_len[i]) {
+	    int value = fd_domain[i] + fd_min[i];
+
+	    if (fd_removed_p(i, fd_domain[i]))
+		continue;
+	    if (fd_unique[i]) {
+		if (fd_duplicate(value))
+		    continue;
+		fd_push(value);
+	    }
+	    fd_var_idx = i;
+	    return (YES);
 	}
+	fd_domain[i] = UNBOUND;
     }
-
+    return (COMPLETE);
 }
-
 
 int next_domain()
 {
     int i;
 
-
-    if (fd_domain[0] > fd_len[0])
-	return (COMPLETE);	// all incremented
-
-    i = 0;
-    // find unbind var index
-    while (i < fd_var_max) {
-	if (fd_domain[i] == UNBOUND) {
-	    increment(i);
-	    fd_var_idx = i;
-	    if (fd_unique[i] == 1)
-		fd_push(fd_domain[i] + fd_min[i]);
-	    return (YES);
-	}
-	i++;
+    for (i = 0; i < fd_var_max; i++) {
+	if (fd_domain[i] == UNBOUND)
+	    return (advance_domain(i));
     }
-    i = fd_var_max - 1;
-    // increment
-    increment(i);
-    // carry
-    if (fd_domain[i] > fd_len[i]) {
-	fd_domain[i] = UNBOUND;
-	if (fd_unique[i] == 1)
-	    fd_pop();
-	if (i == 0)
-	    return (NO);	//all incremented
-	i--;
-	while (i >= 0) {
-	    increment(i);
-	    // already incremented
-	    if (fd_domain[i] > fd_len[i]) {
-		if (i == 0)
-		    return (COMPLETE);
-		fd_domain[i] = UNBOUND;
-		if (fd_unique[i] == 1)
-		    fd_pop();
-		i--;
-		fd_var_idx = i;
-	    } else {
-		fd_var_idx = i;
-		if (fd_unique[i] == 1) {
-		    fd_pop();
-		    fd_push(fd_domain[i] + fd_min[i]);
-		}
-		return (YES);
-	    }
-	}
-    } else {
-	if (fd_unique[i] == 1) {
-	    fd_pop();
-	    fd_push(fd_domain[i] + fd_min[i]);
-	}
-	return (YES);
-    }
-    return (NO);
+    return (advance_domain(fd_var_max - 1));
 }
 
 int prune_domain()
 {
-    int i;
-
-    if (fd_domain[0] > fd_len[0])
-	return (COMPLETE);	// all incremented
-
-    i = fd_var_idx;
-    // increment
-    increment(i);
-    // carry
-    if (fd_domain[i] > fd_len[i]) {
-	fd_domain[i] = UNBOUND;
-	if (fd_unique[i] == 1)
-	    fd_pop();
-	i--;
-	while (i >= 0) {
-	    increment(i);
-	    // already incremented
-	    if (fd_domain[i] > fd_len[i]) {
-		if (i == 0)
-		    return (COMPLETE);
-		fd_domain[i] = UNBOUND;
-		if (fd_unique[i] == 1)
-		    fd_pop();
-		// if unique variable remove duplicate data
-		i--;
-		fd_var_idx = i;
-	    } else {
-		fd_var_idx = i;
-		if (fd_unique[i] == 1) {
-		    fd_pop();
-		    fd_push(fd_domain[i] + fd_min[i]);
-		}
-		return (YES);
-	    }
-	}
-
-    } else {
-	if (fd_unique[i] == 1) {
-	    fd_pop();
-	    fd_push(fd_domain[i] + fd_min[i]);
-	}
-	return (YES);
-    }
-    return (NO);
+    return (advance_domain(fd_var_idx));
 }
 
 
@@ -903,10 +814,21 @@ int comb_two(int lst)
     return (comb_two1(lst, cdr(lst)));
 }
 
+/* Endpoint evaluation cannot bound a remainder across a wraparound.
+ * Leave such constraints to the exact check during labeling. */
+static int fd_contains_mod(int expr)
+{
+    return structurep(expr) && (fd_mod(expr)
+			       || fd_contains_mod(cadr(expr))
+			       || fd_contains_mod(caddr(expr)));
+}
+
 void fd_enqueue_arc(int expr)
 {
     int vars, pairs, pair, arc;
 
+    if (fd_contains_mod(expr))
+	return;
     vars = fd_find_variables(expr);
     pairs = comb_two(vars);
 
@@ -1264,19 +1186,14 @@ int b_n_label(int arglist, int rest, int th)
 	unbind(save2, th);
 	ac[th] = save3;
 	res = next_domain();
-	if (res == NO)
+	if (res == NO || res == COMPLETE)
 	    return (NO);
-	if (res == COMPLETE)
-	    return (YES);
 
 	res = fd_solve();
 
-	if (res == COMPLETE)
-	    return (YES);
-	else if (res == YES)
+	if (res == YES)
 	    goto loop;
-	else if (res == NO)
-	    return (NO);
+	return (NO);
     } else if (n == 2) {
 	arg1 = car(arglist);
 	arg2 = cadr(arglist);

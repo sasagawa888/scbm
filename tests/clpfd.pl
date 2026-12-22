@@ -1,5 +1,6 @@
 % CLP-test  
 
+:- use_module(stdlib).
 :- use_module(clpfd).
 
 ac(X,Y,Z) :-
