@@ -15,8 +15,9 @@ static void mouse_callback(int button, int state, int x, int y)
 clibrary($-lglut -lGLU -lGL -L/usr/local/include/$).
 
 glut_init :- 
-    cinline($int argc = 0;
-             char *argv;
+    cinline($int argc = 1;
+             static char program[] = "scbm";
+             char *argv[] = {program, NULL};
              glutInit(&argc, argv);
              return(Jprove_all(rest,Jget_sp(th),th));$).
 
@@ -80,7 +81,18 @@ gl_color3d(R,G,B) :-
 
 
 gl_begin1(X) :-
-    cinline($glBegin(Jgetname(Jderef(varX,th)));
+    cinline($int mode = Jderef(varX,th);
+             if (mode == Jmakeconst("GL_LINE_LOOP")) glBegin(GL_LINE_LOOP);
+             else if (mode == Jmakeconst("GL_POINTS")) glBegin(GL_POINTS);
+             else if (mode == Jmakeconst("GL_LINES")) glBegin(GL_LINES);
+             else if (mode == Jmakeconst("GL_LINE_STRIP")) glBegin(GL_LINE_STRIP);
+             else if (mode == Jmakeconst("GL_TRIANGLES")) glBegin(GL_TRIANGLES);
+             else if (mode == Jmakeconst("GL_QUADS")) glBegin(GL_QUADS);
+             else if (mode == Jmakeconst("GL_TRIANGLE_STRIP")) glBegin(GL_TRIANGLE_STRIP);
+             else if (mode == Jmakeconst("GL_QUAD_STRIP")) glBegin(GL_QUAD_STRIP);
+             else if (mode == Jmakeconst("GL_TRIANGLE_FAN")) glBegin(GL_TRIANGLE_FAN);
+             else if (mode == Jmakeconst("GL_POLYGON")) glBegin(GL_POLYGON);
+             else return NO;
              return(Jprove_all(rest,Jget_sp(th),th));$).
 
 gl_begin(gl_line_loop) :-
@@ -91,15 +103,15 @@ gl_begin(gl_lines) :-
     gl_begin1('GL_LINES').
 gl_begin(gl_line_strip) :-
     gl_begin1('GL_LINE_STRIP').
-gl_begin(gl_tryangles) :-
+gl_begin(gl_triangles) :-
     gl_begin1('GL_TRIANGLES').
 gl_begin(gl_quads) :-
     gl_begin1('GL_QUADS').
-gl_begin(gl_tryangle_strip) :-
+gl_begin(gl_triangle_strip) :-
     gl_begin1('GL_TRIANGLE_STRIP').
 gl_begin(gl_quad_strip) :-
     gl_begin1('GL_QUAD_STRIP').
-gl_begin(gl_tryangle_fan) :-
+gl_begin(gl_triangle_fan) :-
     gl_begin1('GL_TRIANGLE_FAN').
 gl_begin(gl_polygon) :-
     gl_begin1('GL_POLYGON').
