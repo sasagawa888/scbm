@@ -85,9 +85,12 @@ SRC_PROLOG := library/opengl.pl \
 OBJ_PROLOG := $(SRC_PROLOG:.pl=.o)
 
 
-./library/%.o: ./library/%.pl $(SCBM)
-	echo "use_module(compiler),compile_file('./$<')." | ./$(SCBM) -r
-	touch $@
+./library/%.o: ./library/%.pl $(SCBM) library/compiler.pl jump.h makefile
+	# The REPL exits successfully even when the Prolog query fails.
+	echo "use_module(compiler),compile_file('./$<'),write(build_ok),nl." | \
+	    SCBM_HOME="$(CURDIR)" ./$(SCBM) -r | \
+	    awk '{print} /^build_ok$$/ {ok=1} END {exit !ok}'
+	test -s $@
 
 TARGETS := $(SCBM) $(EDLOG)
 

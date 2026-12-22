@@ -154,10 +154,8 @@ gen_definition :-
     write('}'),nl.
 
 gen_definition1 :-
-    n_reconsult_predicate(P),
+    compilable_predicate(P),
     not(n_dynamic_predicate(P)),
-    P \= cdeclare,
-    P \= clibrary,
 	gen_pred_def(P),
     fail.
 gen_definition1.
@@ -268,9 +266,15 @@ spec_to_c(fx_yf,'FX_YF').
 spec_to_c(fy_xf,'FY_XF').
 spec_to_c(fy_yf,'FY_YF').
 
+% C declarations and linker options are handled separately by gen_predicate.
+compilable_predicate(P) :-
+    n_reconsult_predicate(P),
+    P \= cdeclare,
+    P \= clibrary.
+
 % generate all function prototype
 gen_prototype :-
-    n_reconsult_predicate(P),
+    compilable_predicate(P),
     gen_type_declare(P),
     fail.
 gen_prototype :-
@@ -289,7 +293,7 @@ gen_predicate :-
     fail.
 gen_predicate :-
     ctr_set(0,0),%pred number
-    n_reconsult_predicate(P),
+    compilable_predicate(P),
     gen_a_pred(P),
     fail.
 gen_predicate.
@@ -594,7 +598,7 @@ scbm_pred(P) :- type(P,_,nondet),!.
 scbm_pred(P) :- type(P,_,halt),!.
 
 gen_SCBM_function1 :-
-    n_reconsult_predicate(P),
+    compilable_predicate(P),
     scbm_pred(P),
     n_atom_convert(P,P1),
     write('L_'),write(P1),write(':'),nl,
@@ -614,7 +618,7 @@ gen_pred_switch :-
     write('}'),nl.
 
 gen_pred_switch1 :-
-    n_reconsult_predicate(P),
+    compilable_predicate(P),
     scbm_pred(P),
     ctr_is(0,N),
     ctr_inc(0,_),
@@ -2510,7 +2514,7 @@ write_builtin_name(P) :- write(P).
 %------------------------analizer-------------------------
 
 analize :-
-    n_reconsult_predicate(P),
+    compilable_predicate(P),
     analize_pred(P),
     fail.
 analize.

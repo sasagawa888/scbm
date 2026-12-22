@@ -17,39 +17,39 @@ tk_interp :-
     cinline($strcat(buff,"\n");
              Tcl_Eval(interp,buff);
              //printf("%s",buff);
-             return(Jexec_all(rest,Jget_sp(th),th));$).
+             return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_clear :-
     cinline($buff[0] = '\0';
-             return(Jexec_all(rest,Jget_sp(th),th));$).
+             return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_addatom(Atom) :-
     cinline($strcat(buff,Jgetname(Jderef(varAtom,th)));
-             return(Jexec_all(rest,Jget_sp(th),th));$).
+             return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_addhex(Hex) :-
     cinline($sprintf(subbuff,"%x",Jget_int(Jderef(varHex,th)));
              strcat(buff,subbuff);
-             return(Jexec_all(rest,Jget_sp(th),th));$).
+             return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_addint(Int) :-
     cinline($sprintf(subbuff," %d",Jget_int(Jderef(varInt,th)));
              strcat(buff,subbuff);
-             return(Jexec_all(rest,Jget_sp(th),th));$).
+             return(Jprove_all(rest,Jget_sp(th),th));$).
 
 
 tk_init :-
     cinline($interp = Tcl_CreateInterp();
              Tcl_Init(interp);               
              Tk_Init(interp);
-             return(Jexec_all(rest,Jget_sp(th),th));$).
+             return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_exit :-
     cinline($Tcl_DeleteInterp(interp);
-             return(Jexec_all(rest,Jget_sp(th),th));$).
+             return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_error(Msg,Obj) :-
-    format(user_output,$error ~A ~O$, [Msg,Obj]).
+    n_format(user_output,$error ~A ~O$, [Msg,Obj]).
 
 tk_canvas(Obj,Opt) :-
     tk_clear,
@@ -139,7 +139,7 @@ tk_command(Cmd) :-
 
 tk_mainloop :-
     cinline($Tk_MainLoop();
-            return(Jexec_all(rest,Jget_sp(th),th));$).
+            return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_pack(Obj,Opt) :-
     tk_clear,

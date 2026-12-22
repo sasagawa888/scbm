@@ -20,5 +20,5 @@ send_python(File,Res) :-
              pclose(fp);
              printf("%s",str);
              if(Junify(varRes,Jmakestr(str),th)==YES)
-             return(Jexec_all(rest,Jget_sp(th),th));$).
+             return(Jprove_all(rest,Jget_sp(th),th));$).
 
