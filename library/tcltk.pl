@@ -6,6 +6,8 @@ cdeclare($#ifdef __linux__
           #else
           #include <tcl.h>
           #endif$).
+cdeclare($extern int Tk_Init(Tcl_Interp *interp);
+          extern void Tk_MainLoop(void);$).
 cdeclare($#include <stdio.h>$).
 
 cdeclare($#define BUFFSIZE 1024
@@ -14,9 +16,12 @@ cdeclare($#define BUFFSIZE 1024
          char subbuff[BUFFSIZE];$).
 
 tk_interp :-
-    cinline($strcat(buff,"\n");
-             Tcl_Eval(interp,buff);
-             //printf("%s",buff);
+    cinline($if (interp == NULL) return NO;
+             strcat(buff,"\n");
+             if (Tcl_Eval(interp,buff) != TCL_OK) {
+                 fprintf(stderr, "Tcl_Eval: %s\n", Tcl_GetStringResult(interp));
+                 return NO;
+             }
              return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_clear :-
@@ -39,18 +44,28 @@ tk_addint(Int) :-
 
 
 tk_init :-
-    cinline($interp = Tcl_CreateInterp();
-             Tcl_Init(interp);               
-             Tk_Init(interp);
+    cinline($Tcl_Interp *next_interp = Tcl_CreateInterp();
+             if (next_interp == NULL) return NO;
+             if (Tcl_Init(next_interp) != TCL_OK || Tk_Init(next_interp) != TCL_OK) {
+                 fprintf(stderr, "tk_init: %s\n", Tcl_GetStringResult(next_interp));
+                 Tcl_DeleteInterp(next_interp);
+                 return NO;
+             }
+             if (interp != NULL) Tcl_DeleteInterp(interp);
+             interp = next_interp;
              return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_exit :-
-    cinline($Tcl_DeleteInterp(interp);
+    cinline($if (interp == NULL) return NO;
+             Tcl_DeleteInterp(interp);
+             interp = NULL;
              return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_error(Msg,Obj) :-
     n_format(user_output,$error ~A ~O$, [Msg,Obj]).
 
+tk_canvas(Obj) :-
+    tk_canvas(Obj,[]).
 tk_canvas(Obj,Opt) :-
     tk_clear,
     tk_addatom(' canvas .'),
@@ -138,7 +153,8 @@ tk_command(Cmd) :-
 
 
 tk_mainloop :-
-    cinline($Tk_MainLoop();
+    cinline($if (interp == NULL) return NO;
+             Tk_MainLoop();
             return(Jprove_all(rest,Jget_sp(th),th));$).
 
 tk_pack(Obj,Opt) :-

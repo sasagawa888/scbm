@@ -2,6 +2,19 @@
 
 :- use_module(tcltk).
 
+% Run with a display. The unknown command should report a Tcl error.
+test_tk_canvas :-
+    tk_init,
+    tk_command('wm withdraw .'),
+    tk_canvas(c),
+    tk_command('if {[winfo class .c] ne "Canvas"} {error "expected Canvas"}'),
+    test_tk_reject_command,
+    tk_create(c,line([0,0,10,10]),[fill(red)]),
+    tk_update,
+    tk_exit.
+ntest_tk_reject_command :- tk_command(unknown_tk_test_command), !, fail.
+test_tk_reject_command.
+
 recur :- 
     tk_init,
     tk_canvas(c0,[width(600),height(600)]),
