@@ -106,8 +106,9 @@ order(M,N) :-
     init_cube(C),
     order1(0,N,[M],C,C).
 
-order1(N,N,M,C,C) :-
-    N > 0.
+order1(N,Result,_,C,C) :-
+    N > 0, !,
+    Result = N.
 order1(N,N2,M,C,C1) :-
     apply(M,C1,C2),
     N1 is N+1,
@@ -128,9 +129,10 @@ try(M) :-
     check(P,O,P1,O1).
 
 check([],[],[],[]).
-check([OP|OPs],[OO|OOs],[OP|RPs],[OO|ROs]) :-
+check([OP|OPs],[OO|OOs],[OP|RPs],[OO|ROs]) :- !,
     check(OPs,OOs,RPs,ROs).
 check([OP|OPs],[OO|OOs],[RP|RPs],[RO|ROs]) :-
-    write(position),write(OP),write('->'),write(RP),write(' '),
+    % RP is the piece now occupying destination OP.
+    write(position),write(RP),write('->'),write(OP),write(' '),
     write(orient),write(RO),nl,
     check(OPs,OOs,RPs,ROs).

@@ -137,19 +137,19 @@ A debugging and inspection utility.
 Applies MoveExpr to the initial cube
 Compares the result with the initial state
 Prints only the pieces that changed
-For each changed piece, it prints:
+Changed pieces are listed in destination order. For each piece, it prints:
 old position → new position
 new orientation
 
 Examples
 ?- try([f,u,r]).
-position1->5 orient[1,4,2,5,3,6]
-position2->1 orient[1,4,2,5,3,6]
-position3->4 orient[1,4,2,5,3,6]
-position4->3 orient[5,1,3,4,6,2]
-position5->6 orient[1,4,2,5,3,6]
-position6->7 orient[3,2,6,1,5,4]
-position7->2 orient[3,1,2,5,6,4]
+position5->1 orient[1,4,2,5,3,6]
+position1->2 orient[1,4,2,5,3,6]
+position4->3 orient[1,4,2,5,3,6]
+position3->4 orient[5,1,3,4,6,2]
+position6->5 orient[1,4,2,5,3,6]
+position7->6 orient[3,2,6,1,5,4]
+position2->7 orient[3,1,2,5,6,4]
 yes
 ?- 
 
