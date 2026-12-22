@@ -758,9 +758,11 @@ static inline int Sreplace(int x,int y,int th)
 
     blist[addr][th].entity = y;
     blist[addr][th].front = front;
-    blist[front][th].back = addr;
+    if (front != NIL)
+        blist[front][th].back = addr;
     blist[addr][th].original_back = blist[addr][th].back = back;
-    blist[back][th].front = addr;
+    if (back != NIL)
+        blist[back][th].front = addr;
     return(addr);
 }
 

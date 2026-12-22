@@ -864,7 +864,7 @@ gen_nondet_body1((fail,Y),A,M,N,H,P,V,T,C) :-
     write('goto failse;'),nl,
     gen_nondet_body1(Y,A,M,N1,H,P,V,T,C).
 
-% cut
+% Keep pc on the cut so success can retry the caller even at sequence end.
 gen_nondet_body1((!,Y),A,M,N,H,P,V,T,C) :-
     next_cut(H,C,C1),
     gen_label([P,A,M,N,join]),
@@ -874,7 +874,7 @@ gen_nondet_body1((!,Y),A,M,N,H,P,V,T,C) :-
     write('goto '),gen_goto([P,A,M,N1,join]),
     gen_label([P,A,M,N]),
     gen_unpack_pointer(V,0),
-    write('pc[th] = Scut(pc[th],th); goto loop;'),nl,
+    write('Scut(pc[th],th); goto success;'),nl,
     gen_nondet_body1(Y,A,M,N1,H,P,V,T,C1).
 
 
@@ -917,7 +917,7 @@ gen_meta_call :-
     write('back = Scons(body[1][th],back,th);}'),nl,
     write('pc[th] = Scons(body[0][th],back,th);'),nl,
     write('Sconc(front,pc[th],th); goto loop;}'),nl,
-    write('if(callpred==CUT){pc[th] = Scut(pc[th],th); goto loop;}'),nl,
+    write('if(callpred==CUT){Scut(pc[th],th); goto success;}'),nl,
     write('callprop = Jget_prop(callpred);'),nl,
     write('switch(callprop){'),nl,
     write('case(NONDET):'),nl,
@@ -1204,7 +1204,7 @@ gen_disj_body((!,Y),A,M,N,H,P,V,D,C) :-
     write('goto '),gen_goto([P,A,M,N,D1,join]),
     gen_label([P,A,M,N,D]),
     gen_unpack_pointer(V,0),
-    write('pc[th] = Scut(pc[th],th); goto loop;'),nl,
+    write('Scut(pc[th],th); goto success;'),nl,
     gen_disj_body(Y,A,M,N,H,P,V,D1,C1).
 
 
