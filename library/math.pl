@@ -14,7 +14,7 @@
 :- module(math,[union/3,intersection/3,difference/3,subset/2,eqset/2,
                 powerset/2,permutation/2,topology/2,topology_space/2,
                 map_val/3,map_set/3,map_prod/3,surjection/3,injection/3,
-                list_map/2,map_list/2,map_inv/2,map_list/2,
+                list_map/2,map_list/2,map_inv/2,
                 perm_prod/3,perm_inv/2,perm_div/3,perm_ident/2,perm_inversion/2,perm_sign/2,
                 perm_even/2,perm_odd/2,groupe_prod/3,perm_expt/3,perm_conj/3,
                 groupe_create/2,p/2]).
@@ -123,7 +123,13 @@ permutation(List, [Elem|Perm]) :-
 topology(O,Z) :-
     member([],O),!,
     member(Z,O),!,
+    open_sets_within(O,Z),
     not(topology_counterexample(O)),!.
+
+open_sets_within([],_).
+open_sets_within([U|Us],Z) :-
+    subset(U,Z),
+    open_sets_within(Us,Z).
 
 topology_counterexample(O) :-
     select2(O,[X,Y]),
@@ -156,23 +162,22 @@ map_val([F|Fs],X,Y) :-
 map_set(F,X,S) :-
     map_set1(F,X,S1),
     sort(S1,S).
-map_set1([],_,[]).
-map_set1([Y:X|Fs],[X|Xs],[Y|S]) :-
-    map_set1(Fs,Xs,S).
-map_set1([F|Fs],[X|Xs],S) :-
-    map_set1(Fs,Xs,S).
+map_set1(_,[],[]).
+map_set1(F,[X|Xs],[Y|Ys]) :-
+    map_val(F,X,Y),
+    map_set1(F,Xs,Ys).
 
-map_prod([],[],[]) :- !.
-map_prod([Y1:X1|Fs],[Y2:X2|Gs],[Y1:Y2|S]) :-
-    map_prod(Fs,Gs,S).
-map_prod([F|Fs],[G|Gs],S) :-
-    map_prod(Fs,Gs,S).
+% Pairs are value:key. Apply G first, then F.
+map_prod(_,[],[]).
+map_prod(F,[Y:X|Gs],[Z:X|Hs]) :-
+    map_val(F,Y,Z),
+    map_prod(F,Gs,Hs).
 
 list_map(X,Y) :- 
     list_map1(X,1,Y).
 
 list_map1([],N,[]).
-list_map1([L|Ls],N,[N:L|M]) :-
+list_map1([L|Ls],N,[L:N|M]) :-
     N1 is N+1,
     list_map1(Ls,N1,M).
 
@@ -182,7 +187,7 @@ map_inv([X:Y|Ms],[Y:X|R]) :-
     map_inv(Ms,R).
 
 map_list([],[]).
-map_list([X:Y|Ms],[Y|L]) :-
+map_list([X:_|Ms],[X|L]) :-
     map_list(Ms,L).
 
 
@@ -217,9 +222,9 @@ nth1(N,[X|Xs],Y) :-
 % inverse of permutation
 perm_inv(X,Z) :-
     list_map(X,M),
-    map_inv(M,Y),
-    sort(Y,Y1),
-    map_list(Y1,Z).
+    sort(M,S),
+    map_inv(S,Y),
+    map_list(Y,Z).
 
 perm_div(X,Y,Z) :-
     perm_inv(Y,Y1),
@@ -265,12 +270,17 @@ perm_odd(X,Y) :-
     perm_sign(Y,-1).
 
 perm_expt(X,0,E) :-
-    length(X,N),
-    perm_ident(N,E).
+    perm_identity_like(X,1,E).
 perm_expt(X,N,Y) :-
+    N > 0,
     N1 is N-1,
     perm_expt(X,N1,Y1),
     perm_prod(X,Y1,Y).
+
+perm_identity_like([],_,[]).
+perm_identity_like([_|Xs],I,[I|Is]) :-
+    J is I+1,
+    perm_identity_like(Xs,J,Is).
 
 % conjugate
 perm_conj(G, X, Y) :-
