@@ -1097,7 +1097,7 @@ int cadddddr(int addr);
 int cadr(int addr);
 int car(int addr);
 int callablep(int addr);
-int simple_goal_p(int addr);
+int meta_goal_p(int addr);
 int cdar(int addr);
 int cddr(int addr);
 int cdr(int addr);

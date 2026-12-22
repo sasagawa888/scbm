@@ -647,15 +647,10 @@ int prove_all(int goals, int bindings, int th)
     else if (car(goals) != AND)
 	return (prove(goals, bindings, NIL, th));
     else {
-	if (structurep(cadr(goals)) && car(cadr(goals)) == AND &&
-	    structurep(caddr(goals)) && car(caddr(goals)) == AND) {
-	    if (prove_all(cadr(goals), bindings, th) == YES)
-		if (prove_all(caddr(goals), bindings, th) == YES)
-		    return (YES);
-		else
-		    return (NO);
-	    else
-		return (NO);
+	if (conjunctionp(cadr(goals))) {
+	    // Keep the right side in the continuation when the left side retries.
+	    return prove_all(addtail_body(caddr(goals), cadr(goals), th),
+			     bindings, th);
 	} else if (!has_cut_p(goals)) {
 	    return (prove(cadr(goals), bindings, caddr(goals), th));
 	} else {

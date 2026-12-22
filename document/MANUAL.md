@@ -624,7 +624,7 @@ Succeeds if Term contains no variables.
 
 ### □ once(Goal)
 Load the extension library with `:- use_module(extlib).` before use.
-Keeps only the first solution of Goal. As with `call/1`, wrap conjunctions and disjunctions in a helper predicate.
+Keeps only the first solution of Goal. As with `call/1`, enclose a conjunction or disjunction in parentheses, e.g. `once((fail;true))`.
 
 ### □ atom_codes(Atom,Codes)
 Converts between Atom and its list of character codes Codes.
@@ -1022,6 +1022,11 @@ Enter ['tests/queens.o']. Or consult('queens.o'). To load it.
 After that, you can use it like a normal predicate.
 
 Partially processed tail recursive optimization. With queens, the execution speed is close to that of SWI-Prolog. 
+
+For a [compiled backtracking example](COMPILER.md#backtracking-over-compiled-predicates),
+load `['./example/tamura.o'].` after compiling `example/tamura.pl`.
+Try `nat(X).` to enumerate natural numbers from zero or `nat(X),prime(X).`
+to enumerate primes. Type `;` for the next answer or `.` to stop.
 
 ## Multiple World Mechanism
 :- use_module(mpworld).

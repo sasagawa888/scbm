@@ -615,7 +615,7 @@ Term に変数が含まれていなければ成功する。
 
 ### □ once(Goal)
 使用前に `:- use_module(extlib).` で読み込む。
-Goal の最初の解のみを求める。`call/1` と同様に，連言や選言は補助述語にまとめてから渡す。
+Goal の最初の解のみを求める。`call/1` と同様に，連言や選言は `once((fail;true))` のように括弧で囲んで渡す。
 
 
 ### □ atom_codes(Atom,Codes)
@@ -1051,11 +1051,11 @@ no
 
 
 ## コンパイラ
-まだ不完全ながらコンパイラも付属しています。起動時にコンパイラを読み込んでいます。
+コンパイラは `use_module(compiler).` で読み込みます。
 
 compile_file(filename)
 
-このようにしてコンパイルするPrologコードの記述されたファイルをしてしてください。
+引数にコンパイルする Prolog のソースファイルを指定します。
 C言語に変換し、さらにGCCでオブジェクトファイルにコンパイルします。
 
 例えば9queensをコンパイルする場合には
@@ -1068,6 +1068,18 @@ compile_file('tests/queens.pl').
 
 部分的に末尾再帰最適化の処理をしました。queensではSWI-Prologに近い実行速度がでます。
 
+
+### コンパイルした述語でのバックトラック
+
+プロジェクトのルートで `use_module(compiler).` を実行し、
+`compile_file('./example/tamura.pl').` でコンパイルします。
+`['./example/tamura.o'].` で読み込んでから、次の問い合わせを試してください。
+
+- `nat(X).` は自然数を `0`、`s(0)`、`s(s(0))`、… の順に生成します。`s/1` を一つ重ねるごとに値が 1 増えます。
+- `nat(X),prime(X).` は生成した自然数のうち、素数だけを 2、3、5、7、11、… の順に返します。`primes(X).` でも同じ結果が得られます。
+
+解が表示されたら、`;` で次の解を求め、`.` で列挙を終了します。
+[実行例を見る](COMPILER.md#backtracking-over-compiled-predicates)
 
 ## 多重世界機構
 :- use_module(mpworld).

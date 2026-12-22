@@ -2522,16 +2522,15 @@ int b_call(int arglist, int rest, int th)
 	if (wide_variable_p(arg1))
 	    exception(INSTANTIATION_ERR, ind, arg1, th);
 
-	if (!simple_goal_p(arg1))
+	if (!meta_goal_p(arg1))
 	    exception(NOT_CALLABLE, ind, arg1, th);
-
-	if (wide_variable_p(arg1))
-	    exception(INSTANTIATION_ERR, ind, arg1, th);
 
 	if (atom_constant_p(arg1))
 	    arg1 = makeatom(GET_NAME(arg1), PRED);
 
-	return (prove_all(addtail_body(rest, arg1, th), sp[th], th));
+	// A cut inside call/1 must not commit the caller's alternatives.
+	int result = prove_all(addtail_body(rest, arg1, th), sp[th], th);
+	return result == NFALSE && has_cut_p(arg1) ? NO : result;
     }
     exception(ARITY_ERR, ind, arglist, th);
     return (NO);
@@ -2548,7 +2547,7 @@ int b_not(int arglist, int rest, int th)
 	arg1 = car(arglist);
 	if (wide_variable_p(arg1))
 	    exception(INSTANTIATION_ERR, ind, arg1, th);
-	if (!simple_goal_p(arg1))
+	if (!meta_goal_p(arg1))
 	    exception(NOT_CALLABLE, ind, arg1, th);
 
 	res = prove_all(arg1, sp[th], th);

@@ -206,7 +206,7 @@ The search has no finite end.
 
 This is an operational form of negation, not classical logical negation.
 
-**Arguments:** `Goal` must be a callable, single Prolog goal. Conjunctions and disjunctions are not supported as arguments.
+**Arguments:** `Goal` must be callable. Use parentheses for conjunctions and disjunctions, e.g. `not((true,fail))`.
 
 **Examples:**
 
@@ -237,10 +237,9 @@ The predicate is supplied as part of the standard library, using the SCBM-Prolog
 
 **Important limitations:**
 
-1. **Single-goal restriction:** Only one callable goal is accepted. Expressions containing conjunctions or disjunctions are outside the supported specification.
-2. **Non-classical negation:** `not/1` tests whether a goal can be proven by the current program. Failure to prove a goal is not equivalent to proving its classical negation.
-3. **Instantiation sensitivity:** Results may depend on whether variables are instantiated before the call.
-4. **No solution enumeration:** `not/1` produces at most one success and does not enumerate solutions of its argument.
+1. **Non-classical negation:** `not/1` tests whether a goal can be proven by the current program. Failure to prove a goal is not equivalent to proving its classical negation.
+2. **Instantiation sensitivity:** Results may depend on whether variables are instantiated before the call.
+3. **No solution enumeration:** `not/1` produces at most one success and does not enumerate solutions of its argument.
 
 For example:
 

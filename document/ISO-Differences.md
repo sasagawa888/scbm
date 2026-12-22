@@ -5,7 +5,7 @@ SCBM is based on the design philosophy of returning to the fundamental principle
 
 ## REPL
 
-In the REPL, conjunctions and disjunctions work only with interpreted predicates. They do not work with compiled predicates. The single-goal restrictions on `call/1` and `not/1` still apply.
+REPL conjunctions and disjunctions can combine interpreted and compiled predicates. Pass a conjunction or disjunction as one argument using parentheses, as in `call((true,true))` or `not((fail;fail))` (with `stdlib` loaded for `not/1`).
 
 ## If-Then-Else Construct (`->` and `;`)
 
@@ -21,13 +21,7 @@ These constructs are outside the scope of the SCBM-Prolog specification and shou
 
 SCBM-Prolog allows at most one cut in the body of a clause. Multiple cuts within the same clause body are not permitted.
 
-## `call/1`
-
-The argument of `call/1` must be a single simple goal. Conjunctions and disjunctions are not permitted.
-
 ## `not/1`
-
-The argument of `not/1` must be a single simple goal. Conjunctions and disjunctions are not permitted.　
 
 Note that `not/1` differs from negation in classical logic.
 

@@ -1330,10 +1330,11 @@ int heavy999p(int addr)
 }
 
 
-int simple_goal_p(int addr)
+int meta_goal_p(int addr)
 {
-    return (!conjunctionp(addr) && !disjunctionp(addr) &&
-            !clausep(addr) && callablep(addr));
+    if (conjunctionp(addr) || disjunctionp(addr))
+        return meta_goal_p(cadr(addr)) && meta_goal_p(caddr(addr));
+    return !clausep(addr) && callablep(addr);
 }
 
 
