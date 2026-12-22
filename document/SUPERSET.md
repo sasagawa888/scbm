@@ -34,17 +34,18 @@ be designated as dynamic separately.
 
 ## Library predicates
 
-Load the relevant library in the calling program. For example, a program
-using both `once/1` and `maplist/2` needs both directives.
+Each library works independently. Load both in the calling program when
+using `forall/2` from `extlib` with `member/2` from `stdlib`.
+See [Modules](MODULE.md#standard-and-extension-libraries) for migration instructions.
 
 ```prolog
-:- use_module(iso).
+:- use_module(extlib).
 :- use_module(stdlib).
 ```
 
-### ISO library
+### Extension library
 
-[iso.pl](../library/iso.pl) exports the following predicates.
+[extlib.pl](../library/extlib.pl) exports the following predicates.
 
 - `once/1`
 - `unify_with_occurs_check/2`
@@ -52,12 +53,48 @@ using both `once/1` and `maplist/2` needs both directives.
 - `numbervars/3`
 - `'$VAR'/1`
 - `term_variables/2`
+- Higher-order predicates — `forall/2`, `maplist/2`, `maplist/3`
 
 ```prolog
-?- use_module(iso).
+?- use_module(extlib).
 yes
 ?- unify_with_occurs_check(X,f(X)).
 no
+```
+
+#### `forall(Generator, Test)`
+
+Succeeds if `Test` succeeds at least once for every solution of `Generator`.
+An empty generator succeeds vacuously. Bindings made inside the check do
+not escape. Pass single callable goals, using helpers for conjunctions
+or disjunctions.
+
+```prolog
+?- use_module(extlib).
+yes
+?- use_module(stdlib).
+yes
+?- forall(member(X, [1,2]), integer(X)).
+yes
+
+?- forall(member(X, [1,a]), integer(X)).
+no
+```
+
+#### `maplist(P, Xs)` and `maplist(P, Xs, Ys)`
+
+Pass the predicate name as an atom. The two-argument form calls `P(X)`
+for each element of `Xs`. The three-argument form calls `P(X,Y)` for each
+pair of corresponding elements. Both lists must have the same length.
+
+```prolog
+?- use_module(extlib).
+yes
+?- maplist(integer, [1,2]).
+yes
+
+?- maplist(succ, [1,2], Ys).
+Ys = [2,3].
 ```
 
 ### Standard library
@@ -67,15 +104,12 @@ no
 - List operations — `append/3`, `member/2`, `select/3`, `length/2`
 - Integer enumeration — `between/3`
 - Control and negation as failure — `repeat/0`, `not/1`
-- Higher-order predicates — `forall/2`, `maplist/2`, `maplist/3`
 
 ```prolog
 ?- use_module(stdlib).
 yes
-?- forall(member(X,[1,2]),integer(X)).
+?- member(b,[a,b]).
 yes
-?- maplist(succ,[1,2],Ys).
-Ys = [2,3].
 ```
 
 ## Differences from ISO Prolog

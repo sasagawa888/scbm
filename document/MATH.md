@@ -4,7 +4,12 @@ This module provides basic mathematical and set-theoretical tools for symbolic c
 math Module Reference
 
 ## Usage
-use_module(math).
+```prolog
+:- use_module(math).
+```
+
+If the calling program uses `forall/2`, also load
+[extlib](SUPERSET.md#extension-library) with `:- use_module(extlib).`
 
 ## Set Operations
 union(X,Y,Z)
@@ -194,8 +199,6 @@ Description: map_inv(X,Z)
 Example:
 
 % example goes here
-
-For `forall/2`, load `use_module(stdlib).` separately.
 
 ## Topology
 topology(O,Z)

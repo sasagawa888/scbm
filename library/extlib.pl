@@ -1,5 +1,6 @@
-:- module(iso,[sub_atom/5,numbervars/3,'$VAR'/1,term_variables/2,
-               unify_with_occurs_check/2,once/1]).
+:- module(extlib,[sub_atom/5,numbervars/3,'$VAR'/1,term_variables/2,
+               unify_with_occurs_check/2,once/1,
+               forall/2,maplist/2,maplist/3]).
 
 once(Goal) :-
     call(Goal),
@@ -11,11 +12,11 @@ once(Goal) :-
 sub_atom(Atom, Before, Length, After, SubAtom) :-
     atom(Atom),
     atom_chars(Atom, Chars),
-    append(Front, Rest, Chars),
-    append(Middle, Back, Rest),
-    length(Front, Before),
-    length(Middle, Length),
-    length(Back, After),
+    ext_append(Front, Rest, Chars),
+    ext_append(Middle, Back, Rest),
+    ext_length(Front, Before),
+    ext_length(Middle, Length),
+    ext_length(Back, After),
     atom_chars(SubAtom, Middle).
 
 
@@ -69,10 +70,15 @@ contains_variable(Var, [Head|_]) :-
 contains_variable(Var, [_|Tail]) :-
     contains_variable(Var, Tail).
 
-append([], Ys, Ys).
-append([X|Xs], Ys, [X|Zs]) :-
-    append(Xs, Ys, Zs).
+ext_append([], Ys, Ys).
+ext_append([X|Xs], Ys, [X|Zs]) :-
+    ext_append(Xs, Ys, Zs).
 
+
+ext_length([], 0).
+ext_length([_|Xs], N) :-
+    ext_length(Xs, M),
+    N is M + 1.
 
 % Check each variable before binding it, including inside compound terms.
 unify_with_occurs_check(X, Y) :-
@@ -111,3 +117,42 @@ occurs_safe(_, Y) :-
 occurs_safe(X, Y) :-
     Y =.. [_|A],
     occurs_safe(X, A).
+
+ext_not(X) :- call(X), !, fail.
+ext_not(_).
+
+forall(P, Q) :-
+    ext_not(forall_counterexample(P, Q)).
+
+forall_counterexample(P, Q) :-
+    call(P),
+    ext_not(Q).
+
+% Resolve names read before the corresponding predicate was defined.
+maplist_pred(P, Arity, Name) :-
+    current_predicate(Indicator),
+    Indicator = Name/Arity,
+    Name = P, !.
+maplist_pred(P, _, P).
+
+maplist(P, Xs) :-
+    atom(P),
+    maplist_pred(P, 1, Name),
+    maplist_(Name, Xs).
+
+maplist(P, Xs, Ys) :-
+    atom(P),
+    maplist_pred(P, 2, Name),
+    maplist_(Name, Xs, Ys).
+
+maplist_(_, []).
+maplist_(P, [X|Xs]) :-
+    Goal =.. [P,X],
+    call(Goal),
+    maplist_(P, Xs).
+
+maplist_(_, [], []).
+maplist_(P, [X|Xs], [Y|Ys]) :-
+    Goal =.. [P,X,Y],
+    call(Goal),
+    maplist_(P, Xs, Ys).

@@ -338,6 +338,7 @@ Eを評価し、その値をXにユニフィケーションする
 ポートを指定のModeに拘束する。
 
 ### □ length(List, N)
+使用前に `:- use_module(stdlib).` で読み込む。
 リストの長さがNであるかどうかを調べる。  
 （必要に応じて、長さNのリストを生成することもできる。）
 
@@ -551,7 +552,10 @@ Xが未束縛変数かどうかを調べる。
 述語Eの実行時間を計測して表示します。
 
 
-## ISO由来の組み込み述語
+## 組み込み述語とライブラリ述語
+
+呼び出し側で必要なライブラリを読み込む。各ライブラリは単独で使用できる。
+公開述語の一覧と旧版からの移行方法は [MODULE.md](MODULE.md#standard-and-extension-libraries) を参照。
 
 ### □ \\+(Goal)
 Goal を実行し，成功した場合は失敗し，失敗した場合は成功する（否定の失敗）。  
@@ -564,19 +568,23 @@ Goal 内で行われた変数束縛は外側には影響しない。
 
 
 ### □ append(L1,L2,L3)
+使用前に `:- use_module(stdlib).` で読み込む。
 リスト L1 と L2 を連結したリストを L3 にユニフィケーションする。
 
 
 ### □ member(E,List)
+使用前に `:- use_module(stdlib).` で読み込む。
 E が List の要素であれば成功する。
 
 
 ### □ between(Low,High,N)
+使用前に `:- use_module(stdlib).` で読み込む。
 整数 N が Low 以上 High 以下であれば成功する。  
 N が変数の場合，Low から High まで順に生成する。
 
 
 ### □ select(E,L1,L2)
+使用前に `:- use_module(stdlib).` で読み込む。
 リスト L1 から要素 E を 1 つ取り除いた結果を L2 にユニフィケーションする。
 
 
@@ -584,9 +592,15 @@ N が変数の場合，Low から High まで順に生成する。
 N1 が N0+1 であれば成功する。
 
 
+### □ forall(Generator,Test)
+使用前に `:- use_module(extlib).` で読み込む。
+Generator のすべての解について Test が少なくとも一度成功すれば成功する。
+Generator に解がない場合も成功する。内部の変数束縛は外に残らない。
+例えば `forall(member(X,[1,2]),integer(X))` では、`member/2` のために `:- use_module(stdlib).` も必要になる。
+
 ### □ maplist(P,List)
 ### □ maplist(P,List1,List2)
-使用前に `:- use_module(stdlib).` で読み込む。P は述語名を表すアトム。
+使用前に `:- use_module(extlib).` で読み込む。P は述語名を表すアトム。
 2 引数形式は各要素 X について P(X) がすべて成功すれば成功する。
 3 引数形式は同じ長さのリストの対応する要素 X, Y について P(X,Y) を実行する。
 例えば `maplist(succ,[1,2],Ys)` は `Ys = [2,3]` を返す。
@@ -600,7 +614,7 @@ Term に変数が含まれていなければ成功する。
 
 
 ### □ once(Goal)
-使用前に `:- use_module(iso).` で読み込む。
+使用前に `:- use_module(extlib).` で読み込む。
 Goal の最初の解のみを求める。`call/1` と同様に，連言や選言は補助述語にまとめてから渡す。
 
 
@@ -733,7 +747,7 @@ Goal 実行中に throw/1 により送出された例外が Catcher と一致し
 
 
 ### □ unify_with_occurs_check(T1,T2)
-使用前に `:- use_module(iso).` で読み込む。
+使用前に `:- use_module(extlib).` で読み込む。
 循環構造を禁止したユニフィケーションを行う。
 
 

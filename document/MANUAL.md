@@ -352,6 +352,7 @@ The sorted list is returned to L2. Even if it is duplicated, it won't be united.
 Constrain the port to the specified Mode. 
 
 ### □ length(List, N)
+Load with `:- use_module(stdlib).` before use.
 Succeeds if `List` has length `N`.  
 Can also generate a list of length `N`.
 
@@ -568,7 +569,10 @@ Enclose the atom and function in quotation marks.
 - `measure(E)`  
   Measures and displays the execution time of the predicate `E`.
 
-## ISO-Derived Built-in Predicates
+## Built-in and library predicates
+
+Load each required library in the calling program. Each library can be used independently.
+See [Modules](MODULE.md#standard-and-extension-libraries) for exports and migration instructions.
 
 ### □ \\+(Goal)
 Executes Goal. If Goal succeeds, this predicate fails.  
@@ -580,24 +584,34 @@ Concatenates atoms A1 and A2 and unifies the result with A3.
 *Note:* In N-Prolog, decomposition mode (e.g. `atom_concat(X,b,ab)`) is not supported.
 
 ### □ append(L1,L2,L3)
+Load with `:- use_module(stdlib).` before use.
 Unifies L3 with the list obtained by concatenating lists L1 and L2.
 
 ### □ member(E,List)
+Load with `:- use_module(stdlib).` before use.
 Succeeds if E is an element of List.
 
 ### □ between(Low,High,N)
+Load with `:- use_module(stdlib).` before use.
 Succeeds if integer N is between Low and High (inclusive).  
 If N is a variable, integers from Low to High are generated sequentially.
 
 ### □ select(E,L1,L2)
+Load with `:- use_module(stdlib).` before use.
 Unifies L2 with the list obtained by removing one occurrence of E from L1.
 
 ### □ succ(N0,N1)
 Succeeds if N1 is N0+1.
 
+### □ forall(Generator,Test)
+Load with `:- use_module(extlib).` before use.
+Succeeds if Test succeeds at least once for every solution of Generator,
+including when Generator has no solutions. Bindings do not escape the call.
+The example `forall(member(X,[1,2]),integer(X))` also requires `:- use_module(stdlib).` for `member/2`.
+
 ### □ maplist(P,List)
 ### □ maplist(P,List1,List2)
-Load with `:- use_module(stdlib).` first. P is a predicate name (atom).
+Load with `:- use_module(extlib).` first. P is a predicate name (atom).
 The two-argument form succeeds if P(X) succeeds for every element X.
 The three-argument form calls P(X,Y) for corresponding elements of two lists of equal length.
 For example, `maplist(succ,[1,2],Ys)` yields `Ys = [2,3]`.
@@ -609,7 +623,7 @@ Succeeds if Term is a compound term (structure).
 Succeeds if Term contains no variables.
 
 ### □ once(Goal)
-Load the ISO library with `:- use_module(iso).` before use.
+Load the extension library with `:- use_module(extlib).` before use.
 Keeps only the first solution of Goal. As with `call/1`, wrap conjunctions and disjunctions in a helper predicate.
 
 ### □ atom_codes(Atom,Codes)
@@ -719,7 +733,7 @@ Executes Goal. If an exception thrown by throw/1 unifies with Catcher, Recovery 
 Throws the exception Exception.
 
 ### □ unify_with_occurs_check(T1,T2)
-Load the ISO library with `:- use_module(iso).` before use.
+Load the extension library with `:- use_module(extlib).` before use.
 Performs unification with occurs-check, preventing cyclic terms.
 
 ### □ current_input(Stream)

@@ -6,6 +6,8 @@ The `stdlib` module provides a small collection of commonly used predicates writ
 
 The documentation below describes **the supplied implementation**, including its operational limitations. It does not imply full ISO Prolog compatibility.
 
+For `forall/2`, `maplist/2` and `maplist/3`, load the [extension library](SUPERSET.md#extension-library).
+
 ## Importing the Library
 
 ```prolog
@@ -17,7 +19,7 @@ The module exports the following predicates:
 
 ```prolog
 :- module(stdlib, [append/3, between/3, member/2,
-                  select/3, repeat/0, length/2, not/1, forall/2, maplist/2, maplist/3]).
+                  select/3, repeat/0, length/2, not/1]).
 ```
 
 ### Predicate Summary
@@ -29,11 +31,8 @@ The module exports the following predicates:
 | `member/2` | Relate an element to a list | Enumerates matching elements |
 | `select/3` | Remove one occurrence of an element from a list | Enumerates possible removals |
 | `repeat/0` | Succeed indefinitely on backtracking | Unbounded |
-| `length/2` | Compute the length of a finite, proper list | Deterministic for an instantiated finite list |
+| `length/2` | Measure a proper list or construct a list of a given length | Deterministic for an instantiated finite list |
 | `not/1` | Succeed when a goal fails | At most one success |
-| `forall/2` | Check a goal for every solution of a generator | At most one success |
-| `maplist/2` | Call a unary predicate on each element | Enumerates combinations of solutions |
-| `maplist/3` | Call a binary predicate on corresponding elements | Enumerates combinations of solutions |
 
 ## Predicate Reference
 
@@ -169,9 +168,11 @@ repeat :- repeat.
 
 **Caution:** A query that keeps requesting more answers from `repeat/0` does not terminate on its own. Use it only when the surrounding program supplies an appropriate stopping condition or control mechanism.
 
-### `length(+List, ?Length)`
+### `length(?List, ?Length)`
 
-**Description:** Computes the number of elements in a finite, proper list. `Length` is unified with that number.
+Given a finite proper list, `length/2` unifies `Length` with its number of elements.
+Given a nonnegative integer and a free `List`, it constructs a list of that many fresh variables.
+A negative integer fails.
 
 **Examples:**
 
@@ -189,16 +190,15 @@ yes
 no
 ```
 
-**Definition:**
+With a fixed length, the list can be constructed before its elements are bound.
 
 ```prolog
-length([], 0).
-length([_|Xs], N) :-
-    length(Xs, M),
-    N is M + 1.
+?- length(List, 3), List = [a,b,c].
+List = [a,b,c].
 ```
 
-**Important limitation:** Unlike the relational `length/2` provided by some Prolog systems, this definition is intended for **length calculation**, not list generation. For example, `length(List, 3)` with `List` unbound does not construct a three-element list: recursive descent can continue indefinitely because the arithmetic step is performed only *after* the recursive call returns. Similarly, `length(List, N)` with both arguments unbound does not provide practical finite enumeration of lists.
+With both arguments free, backtracking generates progressively longer lists.
+The search has no finite end.
 
 ### `not(+Goal)`
 
@@ -254,35 +254,6 @@ no
 
 The predicate is most useful when the variables involved in the tested goal are sufficiently instantiated.
 
-### `forall(Generator, Test)`
-
-Succeeds if `Test` succeeds at least once for every solution of `Generator`.
-An empty generator succeeds vacuously. Bindings made inside the check do
-not escape. Pass single callable goals, using helpers for conjunctions
-or disjunctions.
-
-```prolog
-?- forall(member(X, [1,2]), integer(X)).
-yes
-
-?- forall(member(X, [1,a]), integer(X)).
-no
-```
-
-### `maplist(P, Xs)` and `maplist(P, Xs, Ys)`
-
-Pass the predicate name as an atom. The two-argument form calls `P(X)`
-for each element of `Xs`. The three-argument form calls `P(X,Y)` for each
-pair of corresponding elements. Both lists must have the same length.
-
-```prolog
-?- maplist(integer, [1,2]).
-yes
-
-?- maplist(succ, [1,2], Ys).
-Ys = [2,3].
-```
-
 ## Operational Notes
 
 - These predicates are provided through the standard library rather than requiring user programs to define them individually.
@@ -294,76 +265,4 @@ Ys = [2,3].
 
 ## Complete Source
 
-```prolog
-% standard library
-:- module(stdlib,
-          [append/3,between/3,member/2,
-           select/3,repeat/0,length/2,not/1,forall/2, maplist/2, maplist/3]).
-
-append([], Ys, Ys).
-append([X|Xs], Ys, [X|Zs]) :-
-    append(Xs, Ys, Zs).
-
-between(L, H, L) :-
-    L =< H.
-between(L, H, X) :-
-    L < H,
-    L1 is L + 1,
-    between(L1, H, X).
-
-member(X, [X|_]).
-member(X, [_|Xs]) :-
-    member(X, Xs).
-
-select(X, [X|Xs], Xs).
-select(X, [Y|Ys], [Y|Zs]) :-
-    select(X, Ys, Zs).
-
-repeat.
-repeat :- repeat.
-
-length([], 0).
-length([_|Xs], N) :-
-    length(Xs, M),
-    N is M + 1.
-
-% Negation as failure
-not(X) :- call(X), !, fail.
-not(_).
-
-forall(P, Q) :-
-    not(forall_counterexample(P, Q)).
-
-forall_counterexample(P, Q) :-
-    call(P),
-    not(Q).
-
-% Resolve names read before the corresponding predicate was defined.
-maplist_pred(P, Arity, Name) :-
-    current_predicate(Indicator),
-    Indicator = Name/Arity,
-    Name = P, !.
-maplist_pred(P, _, P).
-
-maplist(P, Xs) :-
-    atom(P),
-    maplist_pred(P, 1, Name),
-    maplist_(Name, Xs).
-
-maplist(P, Xs, Ys) :-
-    atom(P),
-    maplist_pred(P, 2, Name),
-    maplist_(Name, Xs, Ys).
-
-maplist_(_, []).
-maplist_(P, [X|Xs]) :-
-    Goal =.. [P,X],
-    call(Goal),
-    maplist_(P, Xs).
-
-maplist_(_, [], []).
-maplist_(P, [X|Xs], [Y|Ys]) :-
-    Goal =.. [P,X,Y],
-    call(Goal),
-    maplist_(P, Xs, Ys).
-```
+See [stdlib.pl](../library/stdlib.pl).

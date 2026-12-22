@@ -1,4 +1,4 @@
-:- use_module(iso).
+:- use_module(extlib).
 :- use_module(stdlib).
 
 verify(X) :-

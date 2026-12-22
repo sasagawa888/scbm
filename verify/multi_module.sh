@@ -6,7 +6,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
 mkdir library
-for name in compiler list stdlib; do
+for name in compiler list stdlib extlib; do
     cp "$root/library/$name.pl" library/
 done
 export SCBM_HOME="$tmp"
@@ -42,6 +42,15 @@ printf '%s\n' 'simple([]).' 'simple([_|Xs]) :- simple(Xs).' > simple.pl
 echo ':- use_module(list).' > single.pl
 echo 'single(X,Y) :- reverse(X,Y).' >> single.pl
 
+cat > ext_only.pl <<'PL'
+:- use_module(extlib).
+ext_probe :-
+    sub_atom(abc,1,1,1,b),
+    forall(true,true),
+    maplist(integer,[1,2]),
+    maplist(succ,[1,2],[2,3]).
+PL
+
 "$root/scbm" -r > compile.log <<'PL'
 use_module(compiler).
 compile_file('./list_first.pl').
@@ -49,9 +58,10 @@ compile_file('./stdlib_first.pl').
 compile_file('./caller.pl').
 compile_file('./single.pl').
 compile_file('./simple.pl').
+compile_file('./ext_only.pl').
 halt.
 PL
-for file in list_first stdlib_first caller single simple; do
+for file in list_first stdlib_first caller single simple ext_only; do
     test -s "$file.o" || { cat compile.log; exit 1; }
 done
 test "$(grep -c 'compiling reverse/2 ' compile.log)" -eq 4
@@ -67,6 +77,9 @@ for file in list_first stdlib_first; do
     check_goal "$file.o" 'order_probe([a,b],[b,a])'
     check_goal "$file.pl" 'order_probe([a,b],[b,a])'
 done
+
+check_goal ext_only.pl ext_probe
+check_goal ext_only.o ext_probe
 
 # Keep the Herbrand integration check independent of the import-order cases.
 cp "$root/tests/herbrand.pl" herbrand.pl
