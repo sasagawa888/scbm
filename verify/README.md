@@ -15,6 +15,8 @@ sh verify/regression.sh
 
 ## 個別実行
 
+- `sh verify/python.sh` は Python 3 で標準出力の取得、空出力、異常終了、ファイル不在を確認します。TensorFlow は不要です。
+
 - `sh verify/all.sh` は `all.pl` の各ケースの成否、重複、実行漏れ、完了表示をチェックします。
   ケースは行頭から `test(case_name) :-` の形式で定義し、名前は一意にします。
   `all.pl` の直接読み込みでは失敗しても Prolog が正常終了することがあるため、

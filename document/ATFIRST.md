@@ -90,7 +90,7 @@ This is a description of the multi-thread parallel features in N-Prolog.
 ![Plot](PLOT.md)
 This is a library for interfacing with Gnuplot.
 
-![Python](PYTHON.md)
+[Python](PYTHON.md)
 This is a library for using TensorFlow via Python.
 
 ![Math](MATH.md)

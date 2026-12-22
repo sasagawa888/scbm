@@ -10,7 +10,7 @@ pip install tensorflow-cpu
 ```
 
 # Preparation
-The Plot library utilizes the C language embedding feature. Therefore, it needs to be compiled first. Please follow the steps below to compile it.
+The Python library utilizes the C language embedding feature. Therefore, it needs to be compiled first. Please follow the steps below to compile it.
 
 ```
 make prolog
@@ -33,7 +33,7 @@ print(tf.add(1, 2).numpy())
 ```
 
 ```
-N-Prolog Ver 4.07
+SCBM-Prolog Ver 1.98
 ?- use_module(python).
 yes
 ?- send_python('./tests/calc.py',X).
@@ -47,7 +47,7 @@ yes
 # Specification
 
 - `send_python(File,Result)'
-Provide a file name to Python 3 and receive the execution result as a string.
+Run the file with Python 3. On successful exit, Result is the standard output as a string, including any trailing newline. The predicate fails if Python exits with a nonzero status. Standard error is not captured.
 
 # Note
 This feature was created for TensorFlow. However, since it's simply instructing Python, I believe it can be applied to other uses as well.
