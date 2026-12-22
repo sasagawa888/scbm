@@ -22,6 +22,18 @@
 not(X) :- call(X), !, fail.
 not(_).
 
+member(X,[X|_]).
+member(X,[_|Xs]) :-
+    member(X,Xs).
+
+append([],Ys,Ys).
+append([X|Xs],Ys,[X|Zs]) :-
+    append(Xs,Ys,Zs).
+
+select(X,[X|Xs],Xs).
+select(X,[Y|Ys],[Y|Zs]) :-
+    select(X,Ys,Zs).
+
 % infix notation
 :- op(700,xfx,[isl,ism,isq,isg]).
 Z isl X + Y :- union(X,Y,Z).
@@ -185,8 +197,8 @@ injection(F,S,_) :-
     not(injection_counterexample(F,S)).
 
 injection_counterexample(F,S) :-
-    math_select2(S,[X,Y]),
-    not((mapval(F,X,X1),mapval(F,Y,Y1),X1 \== Y1)).
+    select2(S,[X,Y]),
+    not((map_val(F,X,X1),map_val(F,Y,Y1),X1 \== Y1)).
 
 
 

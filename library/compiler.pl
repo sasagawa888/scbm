@@ -597,7 +597,7 @@ gen_SCBM_function1 :-
     n_reconsult_predicate(P),
     scbm_pred(P),
     n_atom_convert(P,P1),
-    write(P1),write(':'),nl,
+    write('L_'),write(P1),write(':'),nl,
     write('switch(arity){'),nl,
     n_arity_count(P,L),
     gen_arity_switch(P,L),
@@ -619,7 +619,7 @@ gen_pred_switch1 :-
     ctr_is(0,N),
     ctr_inc(0,_),
     n_atom_convert(P,P1),
-    write('case '),write(N),write(': goto '),write(P1),write(';'),nl,
+    write('case '),write(N),write(': goto L_'),write(P1),write(';'),nl,
     fail.
 gen_pred_switch1.
 

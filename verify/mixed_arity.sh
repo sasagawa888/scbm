@@ -19,6 +19,11 @@ pair(Y,Z) :- item(Y),item(Z).
 pair(Y,Z) :- item(Z),item(Y).
 item(a).
 item(b).
+% Predicate entry labels must avoid C keywords and SCBM labels.
+double(a).
+double(b).
+loop(c).
+loop(d).
 PL
 "$root/scbm" -r <<'PL'
 use_module(compiler).
@@ -33,4 +38,5 @@ check_goal() {
     grep -q test_passed result.log || { cat result.log; exit 1; }
 }
 check_goal mixed.o 'first(a),pair(a,b)'
+check_goal mixed.o 'findall(X,double(X),[a,b]),findall(Y,loop(Y),[c,d])'
 echo 'Mixed arity compiler regression test passed'
