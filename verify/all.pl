@@ -4,12 +4,19 @@
 verify(X) :-
     call(X), !.
 verify(X) :-
-    write('wrong '), write(X), nl.
+    write('wrong '), write(X), nl, fail.
+
+% Enumerate definitions before running goals so failure cannot hide a case.
+run_case(Name) :-
+    test(Name), !, write('PASS '), write(Name), nl.
+run_case(Name) :-
+    write('FAIL '), write(Name), nl.
 
 alltest :-
-    test(Test),write(Test),nl,fail.
+    findall(Name, clause(test(Name), _), Names),
+    length(Names, Count), write('CASES '), write(Count), nl,
+    member(Case, Names), run_case(Case), fail.
 alltest.
-
 
 test(atmark) :-
     verify(3 @> 2.1),
@@ -227,7 +234,12 @@ test(unify) :-
     verify(X=X).
 
 test(list_difference) :-
-    L = [a|T]-T, T = [], L = L1-[], 
+    L = [a|T]-T, T = [],
+    L = Result-Rest, Rest == [],
+    verify(Result == [a]).
+
+test(list_difference_pattern) :-
+    L = [a|T]-T, T = [], L = L1-[],
     verify(L1 == [a]).
 
 test(list_difference1) :-
@@ -256,7 +268,7 @@ test(arg) :-
 
 test(concat) :-
     concat(a123,asdf,X),
-    X = a123asdf,
+    X = $a123asdf$,
 
     concat($asdf$,$123$,Y),
     Y = $asdf123$.
@@ -425,7 +437,7 @@ test(fib) :-
     fib(5, F),
     F == 5.
 
-test(list) :-
+test(list_parts) :-
     [H|T] = [1, 2, 3],
     H == 1,
     T == [2, 3].
@@ -611,10 +623,19 @@ test(atom_length) :-
 
 
 test(copy_term) :-
-    copy_term(f(a, b), a(a, b)), 
-    copy_term(p(X, 1), p(_G1X,1)),
-    copy_term([], []),             
-    copy_term(f(X, Y),f(_G2X, _G2Y)).         
+    copy_term(f(a,b), Ground),
+    Ground == f(a,b),
+    Ground \== a(a,b).
+
+test(copy_empty) :-
+    copy_term([], []).
+
+test(nested_findall) :-
+    findall(X-Y, (member(X,[1,2]), findall(Z,member(Z,[a,b]),Y)), Pairs),
+    Pairs == [1-[a,b],2-[a,b]].
+
+test(unbind_retry) :-
+    findall(X, ((X = a, fail) ; X = b), [b]).
 
 test(compare) :-
     compare(=,1,1),

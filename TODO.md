@@ -2,6 +2,19 @@
 
 ## 未解決
 
+- `verify/copy_shared.pl` の `copy_shared` が Segmentation fault で異常終了する。
+  - コピー先では同じ変数の共有を保ち、コピー先を束縛しても元の変数は未束縛のままであること。
+- 同ファイルの `copy_variables` も Segmentation fault で異常終了する。
+  - コピー元とコピー先の変数が独立し、元の異なる変数がコピー先でも区別されること。
+  - 上記2件は `sh verify/copy_shared.sh` で別々のプロセスで確認する。異常終了の原因は未特定。
+- `verify/all.pl` の `nested_findall` で、入れ子の `findall/3` が誤った解を返す。
+  - 期待値は `[1-[a,b],2-[a,b]]`、実測値は `[a,b,2-[a,b]]`。
+- `verify/proof_compare.sh` の `retry/1` で、選言の第1枝が失敗した後、コンパイル版だけ解が得られない。
+  - `sh verify/proof_compare.sh` で、インタプリタとコンパイル版の両方が `answer(b)` を1回出力すること。
+- `verify/all.pl` の `list_difference_pattern` で、差分リストの末尾を `[]` に直接照合すると失敗する。
+  - 末尾を変数で受けてから確認する `list_difference` は成功する。どちらも先頭側が `[a]` になること。
+  - `sh verify/all.sh` で差分リストの両ケースと `nested_findall` を確認する。
+
 - DCG 規則の選言内にカットを置くと、コンパイル時に未定義述語のエラーが発生する。
   - 以下を `probe.pl` に保存し、`use_module(compiler).` の後に
     `compile_file('./probe.pl').` を実行すると、`branch/2` のコンパイル中に
