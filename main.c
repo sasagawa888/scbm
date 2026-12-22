@@ -1109,10 +1109,9 @@ void clrtrace(int goal)
 
 int gettrace(int goal)
 {
-    if (atomp(goal))
-	return (GET_TR(goal));
-    else
-	return (GET_TR(car(goal)));
+    /* CALL has already counted the current frame. */
+    int depth = GET_TR(atomp(goal) ? goal : car(goal));
+    return depth > 0 ? depth - 1 : 0;
 }
 
 void debugger(int goal, int bindings, int rest)

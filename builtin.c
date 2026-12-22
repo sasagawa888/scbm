@@ -3739,10 +3739,16 @@ int b_spy(int arglist, int rest, int th)
 	return (prove_all(rest, sp[th], th));
     } else if (n == 1) {
 	arg1 = car(arglist);
-	arg1 = copy_heap(arg1);
+	if (!indicatorp(arg1))
+	    exception(NOT_INDICATOR, ind, arg1, th);
+	if (wide_variable_p(cadr(arg1)) || wide_variable_p(caddr(arg1)))
+	    exception(INSTANTIATION_ERR, ind, arg1, th);
 
-	if (!memberp(arg1, spy_list))
+	/* copy_heap shares slash terms, but spy points outlive the query. */
+	if (!memberp(arg1, spy_list)) {
+	    arg1 = list3(SLASH, cadr(arg1), caddr(arg1));
 	    spy_list = cons(arg1, spy_list);
+	}
 	return (prove_all(rest, sp[th], th));
     }
     exception(ARITY_ERR, ind, arglist, th);
@@ -3762,8 +3768,9 @@ int b_nospy(int arglist, int rest, int th)
 	return (prove_all(rest, sp[th], th));
     } else if (n == 1) {
 	arg1 = car(arglist);
-	arg1 = copy_heap(arg1);
-	spy_list = listremove(arg1, spy_list);
+	if (!indicatorp(arg1))
+	    exception(NOT_INDICATOR, ind, arg1, th);
+	spy_list = listremove3(SLASH, cadr(arg1), caddr(arg1), spy_list);
 	return (prove_all(rest, sp[th], th));
     }
     exception(ARITY_ERR, ind, arglist, th);

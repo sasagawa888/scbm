@@ -94,6 +94,7 @@ void gbcmark(void)
 
     //mark listing-list
     markcell(predicates);
+    markcell(spy_list);
     markcell(builtins);
     markcell(op_list);
     markcell(linked_atoms);
