@@ -258,14 +258,20 @@ int b_findall(int arglist, int rest, int th)
 	goal = get_goal(arg2);
 	goal =
 	    addtail_body(list2(makesys("%bagofhelper"), arg1), goal, th);
+	int outer_bag = bag_list;
+	int outer_nonfree = nonfree_list;
 	bag_list = NIL;
 	nonfree_list = NIL;
 	prove_all(goal, sp[th], th);
 
 	/* Compiled goals can leave bindings after the last solution. */
 	unbind(save2, th);
-	unify(arg3, listreverse(cdar(bag_list)), th);
-	if (prove_all(rest, sp[th], th) == YES)
+	int result = nullp(bag_list) ? NIL : listreverse(cdar(bag_list));
+	/* The continuation may collect the next solution of an outer goal. */
+	bag_list = outer_bag;
+	nonfree_list = outer_nonfree;
+	if (unify(arg3, result, th) == YES &&
+	    prove_all(rest, sp[th], th) == YES)
 	    return (YES);
 
 	wp[th] = save1;
@@ -1511,8 +1517,7 @@ int b_copy_term(int arglist, int rest, int th)
 	arg1 = car(arglist);
 	arg2 = cadr(arglist);
 
-	unique_num++;
-	if (unify(arg2, copy_term(arg1), th) == YES)
+	if (unify(arg2, copy_term(arg1, th), th) == YES)
 	    return (prove_all(rest, sp[th], th));
 	else
 	    return (NO);

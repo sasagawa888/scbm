@@ -17,6 +17,10 @@ last_choice(q).
 triple(X,Y,Z) :- choice(X), letter(Y), last_choice(Z).
 pruned(X,Y) :- choice(X), !, letter(Y).
 retry(X) :- (X = a, fail ; X = b).
+either(X) :- (X = a ; X = b).
+skip_first(X) :- (fail ; X = b).
+neither(X) :- (X = a, fail ; X = b, fail).
+scoped(X,Y) :- choice(X), (Y = a, fail ; Y = b), Y = b.
 PL
 "$root/scbm" -r > build.log <<'PL'
 use_module(compiler).
@@ -36,6 +40,11 @@ answer(2,b,q)
 answer(1,a)
 answer(1,b)
 answer(b)
+answer(either,a)
+answer(either,b)
+answer(skip,b)
+answer(scoped,1,b)
+answer(scoped,2,b)
 OUT
 status=0
 for ext in pl o; do
@@ -44,6 +53,10 @@ reconsult('./proof.$ext').
 triple(X,Y,Z),write(answer(X,Y,Z)),nl,fail.
 pruned(X,Y),write(answer(X,Y)),nl,fail.
 retry(X),write(answer(X)),nl,fail.
+either(X),write(answer(either,X)),nl,fail.
+skip_first(X),write(answer(skip,X)),nl,fail.
+neither(X),write(answer(neither,X)),nl,fail.
+scoped(X,Y),write(answer(scoped,X,Y)),nl,fail.
 halt.
 PL
     sed -n 's/^.*answer(/answer(/p' "$ext.log" > "$ext.out"

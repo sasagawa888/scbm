@@ -819,6 +819,7 @@ gen_nondet_body1(((X;Y),Rest),A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N]),
     gen_unpack_pointer(V,0),
     write('clause = Sget_choice(th);'),nl,
+    write('if(clause == 0) Sset_state(th); else Srelease(th);'),nl,
     write('switch(clause){'),nl,
     write('case(0):'),nl,
     write('Sinc_choice(th);'),nl,

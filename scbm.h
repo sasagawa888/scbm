@@ -588,7 +588,6 @@ extern int gc;
 extern int wp_min[THREADSIZE];
 extern int wp_max[THREADSIZE];
 extern int cp[THREADSIZE];
-extern int unique_num;
 
 /* module */
 extern int module_name;
@@ -1119,7 +1118,7 @@ int convert_to_variant(int x, int th);
 int convert_to_variable(int x, int th);
 int copy_back(int th);
 int copy_heap(int x);
-int copy_term(int x);
+int copy_term(int x, int th);
 int copy_work(int x, int th);
 int copy_variable(int x);
 int ctrl_to_number(char c);

@@ -242,6 +242,11 @@ test(list_difference_pattern) :-
     L = [a|T]-T, T = [], L = L1-[],
     verify(L1 == [a]).
 
+test(operator_arity) :-
+    Unary = -X, Binary = X-[],
+    functor(Unary, F, 1), functor(Binary, F, 2),
+    arg(2, Binary, Tail), verify(Tail == []).
+
 test(list_difference1) :-
     L = T-T, L1 = [a,b|T], T = [c,d],
     verify(L1 == [a,b,c,d]).
@@ -633,6 +638,21 @@ test(copy_empty) :-
 test(nested_findall) :-
     findall(X-Y, (member(X,[1,2]), findall(Z,member(Z,[a,b]),Y)), Pairs),
     Pairs == [1-[a,b],2-[a,b]].
+
+test(triple_findall) :-
+    findall(L, findall(M, findall(X,member(X,[a,b]),M), L), Result),
+    Result == [[[a,b]]].
+
+test(findall_empty_inner) :-
+    findall(X-Y, (member(X,[1,2]), findall(a,fail,Y)), Pairs),
+    Pairs == [1-[],2-[]].
+
+test(findall_empty_outer) :-
+    findall(Y, (findall(a,true,Y), fail), Result),
+    Result == [].
+
+test(findall_mismatch) :-
+    not(findall(a,true,[b])).
 
 test(unbind_retry) :-
     findall(X, ((X = a, fail) ; X = b), [b]).

@@ -94,7 +94,6 @@ int gc;				//invoked GC count
 int wp_min[THREADSIZE];		// start wp point in each thread
 int wp_max[THREADSIZE];		// end wp point in each thread
 int cp[THREADSIZE];		// catch pointer
-int unique_num = 0;		// for copy_term/2    
 
 
 // bignum pointer
@@ -1282,7 +1281,7 @@ int walpha_conversion(int x, int th)
 	return (GET_CDR(x));
     else if (!structurep(x))
 	return (x);
-    else if (operationp(x) && nullp(caddr(x))) {	// e.g. :- foo(x)
+    else if (operationp(x) && nullp(cddr(x))) {	// e.g. :- foo(x)
 	temp = wlist2(car(x), walpha_conversion(cadr(x), th), th);
 	SET_AUX(temp, GET_AUX(x));
 	return (temp);

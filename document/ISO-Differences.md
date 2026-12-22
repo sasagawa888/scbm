@@ -37,6 +37,10 @@ Note that `not/1` differs from negation in classical logic.
 
 SCBM-Prolog does not permit nested disjunctions. In a disjunction `(A ; B)`, neither `A` nor `B` may contain another disjunction.
 
+## `bagof/3` and `setof/3` inside `findall/3`
+
+SCBM-Prolog does not support calls to `bagof/3` or `setof/3` within the goal of `findall/3`. The result of the outer `findall/3` is unspecified in these cases.
+
 ## module
 
 A module cannot reference other modules. Each module must be independent.

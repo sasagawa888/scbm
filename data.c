@@ -2558,35 +2558,40 @@ int list_to_structure(int x)
     return (res);
 }
 
-int unique_variable(int x)
-{
-    char str[256];
-    int res;
+enum { COPY_BUCKETS = 64 };
 
-    sprintf(str, "_G%d", unique_num);
-    strcat(str, GET_NAME(x));
-    res = makeatom(str, VAR);
-    SET_CAR(res, UNBIND);
-    SET_CDR(res, UNBIND);
-    return (res);
+static int copy_term_rec(int x, int *vars, int th)
+{
+    x = follow_binding(x, th);
+    if (nullp(x))
+        return NIL;
+    if (anonymousp(x))
+        return makevariant(th);
+    if (variablep(x)) {
+        /* Map source identities to fresh variants in the work area. */
+        int bucket = (unsigned)x % COPY_BUCKETS;
+        for (int p = vars[bucket]; p != NIL; p = cdr(p)) {
+            if (caar(p) == x)
+                return cdar(p);
+        }
+        int fresh = makevariant(th);
+        vars[bucket] = wcons(wcons(x, fresh, th), vars[bucket], th);
+        return fresh;
+    }
+    if (!structurep(x))
+        return x;
+
+    int head = copy_term_rec(car(x), vars, th);
+    int tail = copy_term_rec(cdr(x), vars, th);
+    int result = wcons(head, tail, th);
+    SET_AUX(result, GET_AUX(x));
+    return result;
 }
 
-int copy_term(int x)
+int copy_term(int x, int th)
 {
-    int temp;
-
-    if (nullp(x))
-	return (NIL);
-    else if (variablep(x))
-	return (unique_variable(x));
-    else if (!structurep(x))
-	return (x);
-    else {
-	temp = copy_term(car(x));
-	return (cons(temp, copy_term(cdr(x))));
-    }
-
-    return (x);
+    int vars[COPY_BUCKETS] = {0};
+    return copy_term_rec(x, vars, th);
 }
 
 
