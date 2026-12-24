@@ -661,6 +661,10 @@ gen_initial_state(N) :-
     write('Sset_state(th);').
 gen_initial_state(_).
 
+% Clause zero just saved the current state. Only retries need restoration.
+gen_clause_release(0) :- !.
+gen_clause_release(_) :- write('Srelease(th);'),nl.
+
 gen_clause_switch(P,A,M,M) :- !.
 gen_clause_switch(P,A,N,M) :-
     n_atom_convert(P,P1),
@@ -687,7 +691,7 @@ gen_SCBM_function31(P,A,[C|Cs],N) :-
     write(P1),write('_'),write(A),write('_'),write(N),write(':'),nl,
     N1 is N+1,
     gen_var_assign(1,A),!,
-    write('Srelease(th);'),nl,
+    gen_clause_release(N),
     n_variable_convert(C,X),
     n_generate_variable(X,V),
     gen_var(V),!,
@@ -794,6 +798,21 @@ check_cuts(!,H,C,C1) :- !, next_cut(H,C,C1).
 check_cuts(_,_,C,C).
 
 % X=body A=arity Mth clause H=Head P=predname V=variant T=count nondet of before, C=cuts on the current path
+% A leading comparison cannot bind variables. On failure the current goal
+% already holds the next clause number. On success keep the normal cut and
+% recursive goal, whose arguments are saved before either goal executes.
+gen_nondet_body((Test,!,Tail),A,M,H,P,_) :-
+    recursive_body(Tail,H),
+    n_property(Tail,predicate),
+    n_property(Test,builtin),
+    integer_order_op(Test,Op),
+    Test =.. [Pred,L,R],
+    n_compiler_variable(L), n_compiler_variable(R),
+    n_findatom(Pred,builtin,Num),!,
+    write('const int lhs = Jderef('),gen_a_argument(L),write(',th);'),nl,
+    write('const int rhs = Jderef('),gen_a_argument(R),write(',th);'),nl,
+    gen_order_guard(Op,Num,loop),
+    gen_nondet_body1((!,Tail),A,M,0,H,P,[],0,0).
 gen_nondet_body(X,A,M,H,P,V) :-
     gen_nondet_body1(X,A,M,0,H,P,V,0,0).
 
@@ -801,12 +820,14 @@ gen_nondet_body1(end_of_body,A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N,join]),
     write('front = Sfront(pc[th],th);'),nl,
     write('back = Sback(pc[th],th);'),nl,
+    % Scons and Sconc set the new links. Only the old continuation needs repair.
+    write('Srepair(back,th);'),nl,
     N1 is N-1,
     write('for(i='),write(N1),write(';i>=0;i--){'),
     write('if(Sprotect(pc[th],th)) Sset_protect(body[i][th],th);'),nl,
     write('back = Scons(body[i][th],back,th);}'),nl,
     write('Sconc(front,back,th);'),nl,
-    write('pc[th] = back; Srepair(pc[th],th);'),nl,
+    write('pc[th] = back;'),nl,
     write('goto loop;'),nl.
 
 % disjunction
@@ -1051,18 +1072,22 @@ gen_nondet_builtin_call(X) :-
     write('{'),nl,
     write('const int lhs = Jderef(Jcar(arglist),th);'),nl,
     write('const int rhs = Jderef(Jcadr(arglist),th);'),nl,
-    write('if ((lhs < 0 || lhs >= INT_FLAG) && (rhs < 0 || rhs >= INT_FLAG)) {'),nl,
-    write('Jinc_proof(th);'),nl,
-    write('if (lhs '),write(Op),write(' rhs) goto success;'),nl,
-    write('goto failse;'),nl,
-    write('}'),nl,
-    write('if (Jcallsubr(subr_number,Jwlistcons(lhs,Jwlistcons(rhs,NIL,th),th),NIL,th) == YES) goto success;'),nl,
-    write('goto failse;'),nl,
+    gen_order_guard(Op,subr_number,failse),
+    write('goto success;'),nl,
     write('}'),nl.
 gen_nondet_builtin_call(_) :-
     write('if(Jcallsubr(subr_number,Jderef(arglist,th),NIL,th) == YES){'),nl,
     write('goto success;}'),nl,
     write('else goto failse;'),nl.
+
+% A failed inline guard retries its owner. A separate goal backtracks first.
+gen_order_guard(Op,Num,Failure) :-
+    write('if ((lhs < 0 || lhs >= INT_FLAG) && (rhs < 0 || rhs >= INT_FLAG)) {'),nl,
+    write('Jinc_proof(th);'),nl,
+    write('if (!(lhs '),write(Op),write(' rhs)) goto '),write(Failure),write(';'),nl,
+    write('} else if (Jcallsubr('),write(Num),
+    write(',Jwlistcons(lhs,Jwlistcons(rhs,NIL,th),th),NIL,th) != YES) goto '),
+    write(Failure),write(';'),nl.
 
 integer_order_op(_ < _, '<').
 integer_order_op(_ > _, '>').

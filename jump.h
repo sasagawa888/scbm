@@ -388,7 +388,19 @@ static inline int Jderef_tail(int x, int th) {
     return (tail_deref ? tail_deref : f2[DEREF_IDX])(x, th);
 }
 
+static inline int Jalpha(int x) {
+    return x > Jcell_size && x < Jvariant_max;
+}
+
 static inline int Jderef(int x, int th) {
+    /* Follow variant links locally. Leave structure copying to deref. */
+    if (Jvariant) {
+        while (Jalpha(x)) {
+            int value = Jvariant[x - Jcell_size][th];
+            if (value == UNBIND) return x;
+            x = value;
+        }
+    }
     /* Only bindings and nonempty structures need runtime dereferencing. */
     if (x == NIL) return NIL;
     if (Jcell_size && !Jstructurep(x) && !Jvariablep(x)) return x;
@@ -490,10 +502,6 @@ static int (*Jtrail)[THREADSIZE];
 void init_unify_trail(int *top, int (*trail)[THREADSIZE]) {
     Jtrail_top = top;
     Jtrail = trail;
-}
-
-static inline int Jalpha(int x) {
-    return x > Jcell_size && x < Jvariant_max;
 }
 
 /* Mirror push_stack, leaving both writes to the runtime on overflow. */

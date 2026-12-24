@@ -8,6 +8,10 @@ cd "$tmp"
 ln -s "$root" scbm
 export HOME="$tmp" SCBM_HOME="$root"
 cat > proof.pl <<'PL'
+guarded([X|Xs],Y,R) :- X =< Y, !, guarded(Xs,Y,R).
+guarded([_|_],_,fallback).
+guarded([],_,done).
+guarded_choice(Y,R) :- choice(Y), guarded([1,2],Y,R).
 choice(1).
 choice(2).
 letter(a).
@@ -45,6 +49,11 @@ answer(either,b)
 answer(skip,b)
 answer(scoped,1,b)
 answer(scoped,2,b)
+answer(guard,1,fallback)
+answer(guard,2,done)
+answer(float,done)
+answer(float,fallback)
+answer(done)
 OUT
 status=0
 for ext in pl o; do
@@ -57,6 +66,11 @@ either(X),write(answer(either,X)),nl,fail.
 skip_first(X),write(answer(skip,X)),nl,fail.
 neither(X),write(answer(neither,X)),nl,fail.
 scoped(X,Y),write(answer(scoped,X,Y)),nl,fail.
+guarded_choice(Y,R),write(answer(guard,Y,R)),nl,fail.
+guarded([1.5],2,R),write(answer(float,R)),nl,fail.
+guarded([2.5],2,R),write(answer(float,R)),nl,fail.
+guarded([1],2,fallback),write(answer(unexpected)),nl,fail.
+write(answer(done)),nl.
 halt.
 PL
     sed -n 's/^.*answer(/answer(/p' "$ext.log" > "$ext.out"

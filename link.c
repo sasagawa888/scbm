@@ -199,6 +199,7 @@ void dynamic_link(int x, int library)
     init_f1(GET_AC_IDX, (tpred) get_ac);
     init_f1(INC_PROOF_IDX, (tpred) inc_proof);
     init_f1(MAKEVARIANT_IDX, (tpred) makevariant);
+    init_f1(LIST1_IDX, (tpred) list1);
     init_f1(RANDOM_IDX, (tpred) f_random);
     init_f1(ADD_DYNAMIC_IDX, (tpred) add_dynamic);
     init_f1(BIGX_TO_PARMANENT_IDX, (tpred) bigx_to_parmanent);
@@ -241,7 +242,6 @@ void dynamic_link(int x, int library)
     init_f2(EXP_IDX, (tpred) f_exp);
     init_f2(LOG_IDX, (tpred) f_log);
     init_f2(LN_IDX, (tpred) f_ln);
-    init_f2(LIST1_IDX, (tpred) list1);
     init_f2(RANDI_IDX, (tpred) f_randi);
     init_f2(SQRT_IDX, (tpred) f_sqrt);
     init_f2(INTEGER_IDX, (tpred) f_integer);
