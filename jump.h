@@ -163,17 +163,37 @@ static inline int Jrandom(int th) {
 
 
 
-static inline int Jlistp(int x) {
-    return f1[LISTP_IDX](x);
+/* Optional bounds for loaders that support inline term classification. */
+static int Jcell_size, Jvariant_max;
+
+void init_term_bounds(int cells, int variants) {
+    Jcell_size = cells;
+    Jvariant_max = variants;
+}
+
+static inline int Jincell(int x) {
+    return x >= 0 && x < Jcell_size;
 }
 
 static inline int Jstructurep(int x) {
-    return f1[STRUCTUREP_IDX](x);
+    if (!Jcell_size) return f1[STRUCTUREP_IDX](x);
+    return Jincell(x) && (x == NIL || Jheap[x].tag == STRUCT);
 }
 
+static inline int Jlistp(int x) {
+    if (!Jcell_size) return f1[LISTP_IDX](x);
+    return x == NIL || (Jstructurep(x) && Jheap[x].aux == LIST);
+}
 
 static inline int Jvariablep(int x) {
-    return f1[VARIABLEP_IDX](x);
+    if (!Jcell_size) return f1[VARIABLEP_IDX](x);
+    return (x > Jcell_size && x < Jvariant_max) ||
+        (Jincell(x) && Jheap[x].tag == SINGLE && Jheap[x].aux == VAR);
+}
+
+static inline int Jatomp(int x) {
+    return x == NIL || (Jincell(x) && Jheap[x].tag == SINGLE &&
+        Jheap[x].aux != VAR && Jheap[x].aux != ANONY);
 }
 
 /* Keep the runtime proof counter separate from the module's proof[]. */
@@ -205,8 +225,20 @@ static inline int Jinc_proof(int th) {
     return YES;
 }
 
-static inline int Jmakevariant(int x) {
-    return f1[MAKEVARIANT_IDX](x);
+static int (*Jvariant)[THREADSIZE];
+
+void init_variant_table(int (*table)[THREADSIZE]) {
+    if (Jac && Jcell_size) Jvariant = table;
+}
+
+static inline int Jmakevariant(int th) {
+    if (!Jvariant) return f1[MAKEVARIANT_IDX](th);
+    int addr = Jac[th];
+    /* The runtime raises RESOURCE_ERR when the increment reaches the limit. */
+    if (addr >= Jvariant_max - 1) return f1[MAKEVARIANT_IDX](th);
+    Jvariant[addr - Jcell_size][th] = UNBIND;
+    Jac[th] = addr + 1;
+    return addr;
 }
 
 
@@ -219,6 +251,7 @@ static inline int Jbigx_to_parmanent(int x) {
 }
 
 static inline int Jarity_count(int x) {
+    if (Jheap && Jheap[x].arity != UNBIND) return Jheap[x].arity;
     return f1[ARITY_COUNT_IDX](x);
 }
 
@@ -231,11 +264,13 @@ static inline int Jget_prop(x) {
     return f1[GET_PROP_IDX](x);
 }
 
-static inline int Jget_pred(x) {
+static inline int Jget_pred(int x) {
+    if (Jcell_size) return Jatomp(x) ? x : Jcar(x);
     return f1[GET_PRED_IDX](x);
 }
 
-static inline int Jget_arg(x) {
+static inline int Jget_arg(int x) {
+    if (Jcell_size) return Jatomp(x) ? NIL : Jcdr(x);
     return f1[GET_ARG_IDX](x);
 }
 
@@ -248,6 +283,7 @@ static inline int Jcons(int x, int y) {
 
 
 static inline int Jeqp(int x, int y) {
+    if (x == y) return 1;
     return f2[EQP_IDX](x, y);
 }
 
@@ -317,7 +353,13 @@ static inline int Jset_var(int x, int y) {
 
 
 static inline int Jnth(int x, int y) {
-    return f2[NTH_IDX](x, y);
+    if (!Jheap) return f2[NTH_IDX](x, y);
+    while (x != NIL) {
+        if (y == 1) return Jcar(x);
+        x = Jcdr(x);
+        y--;
+    }
+    return NIL;
 }
 
 static inline int Junbind(int x, int th) {
@@ -347,11 +389,39 @@ static inline int Jderef_tail(int x, int th) {
 }
 
 static inline int Jderef(int x, int th) {
-    return f2[DEREF_IDX](x,th);
+    /* Only bindings and nonempty structures need runtime dereferencing. */
+    if (x == NIL) return NIL;
+    if (Jcell_size && !Jstructurep(x) && !Jvariablep(x)) return x;
+    return f2[DEREF_IDX](x, th);
+}
+
+static const int *Jwp_max;
+
+void init_work_limits(const int *limits) {
+    if (Jheap && Jwp) Jwp_max = limits;
+}
+
+/* wcons raises an exception when the incremented wp reaches wp_max.
+   Let the runtime handle the entire call if any cell would hit the limit. */
+static inline int Jwork_available(int th, int count) {
+    return Jwp_max && Jwp[th] + count < Jwp_max[th];
+}
+
+static inline int Jwork_cell(int x, int y, int aux, int th) {
+    int addr = Jwp[th]++;
+    cell *c = &Jheap[addr];
+    c->tag = STRUCT;
+    c->val.car.intnum = x;
+    c->val.cdr.intnum = y;
+    c->aux = aux;
+    c->arity = UNBIND;
+    return addr;
 }
 
 static inline int Jwlist1(int x, int th) {
-    return f2[WLIST1_IDX](x,th);
+    if (!Jwork_available(th, 1))
+        return f2[WLIST1_IDX](x,th);
+    return Jwork_cell(x, NIL, 0, th);
 }
 
 
@@ -413,7 +483,31 @@ static inline int Jcomplement(int x, int th) {
     return f2[COMPLEMENT_IDX](x, th);
 }
 
+/* Optional writable trail. Older loaders keep using the typed unifiers. */
+static int *Jtrail_top;
+static int (*Jtrail)[THREADSIZE];
+
+void init_unify_trail(int *top, int (*trail)[THREADSIZE]) {
+    Jtrail_top = top;
+    Jtrail = trail;
+}
+
+static inline int Jalpha(int x) {
+    return x > Jcell_size && x < Jvariant_max;
+}
+
+/* Mirror push_stack, leaving both writes to the runtime on overflow. */
+static inline int Jtry_bind(int x, int value, int th) {
+    if (!Jtrail || !Jvariant || !Jalpha(x)) return 0;
+    int *slot = &Jvariant[x - Jcell_size][th];
+    if (*slot != UNBIND || Jtrail_top[th] >= STACKSIZE - 1) return 0;
+    *slot = value;
+    Jtrail[Jtrail_top[th]++][th] = x;
+    return 1;
+}
+
 static inline int Junify_nil(int x, int th) {
+    if (x == NIL || Jtry_bind(x, NIL, th)) return YES;
     return f2[UNIFY_NIL_IDX](x, th);
 }
 
@@ -447,7 +541,9 @@ static inline int Jerrorcomp(int x, int y, int z) {
 
 
 static inline int Jwlistcons(int x, int y, int th) {
-    return f3[WLISTCONS_IDX](x, y, th);
+    if (!Jwork_available(th, 1))
+        return f3[WLISTCONS_IDX](x, y, th);
+    return Jwork_cell(x, y, LIST, th);
 }
 
 static inline int Junify(int x, int y, int th) {
@@ -460,10 +556,21 @@ static inline int Junify_pair(int x, int y, int th) {
 
 
 static inline int Junify_var(int x, int y, int th) {
+    /* Preserve unify_var's binding direction for two fresh variables. */
+    if (Jvariant && Jalpha(y) && Jvariant[y - Jcell_size][th] == UNBIND) {
+        if (Jalpha(x)) {
+            if (x != y && Jtry_bind(x, y, th)) return YES;
+        } else if ((!Jincell(x) || Jheap[x].tag != SINGLE ||
+                    (Jheap[x].aux != VAR && Jheap[x].aux != ANONY)) &&
+                   Jtry_bind(y, x, th)) {
+            return YES;
+        }
+    }
     return f3[UNIFY_VAR_IDX](x, y, th);
 }
 
 static inline int Junify_int(int x, int y, int th) {
+    if (Jtry_bind(x, y, th)) return YES;
     return f3[UNIFY_INT_IDX](x, y, th);
 }
 
@@ -480,6 +587,7 @@ static inline int Junify_str(int x, int y, int th) {
 }
 
 static inline int Junify_atom(int x, int y, int th) {
+    if (Jtry_bind(x, y, th)) return YES;
     return f3[UNIFY_ATOM_IDX](x, y, th);
 }
 
@@ -489,11 +597,16 @@ static inline int Jprove_all(int x, int y, int th) {
 
 
 static inline int Jwcons(int x, int y, int th) {
-    return f3[WCONS_IDX](x, y, th);
+    if (!Jwork_available(th, 1))
+        return f3[WCONS_IDX](x, y, th);
+    return Jwork_cell(x, y, 0, th);
 }
 
 static inline int Jwlist2(int x, int y, int th) {
-    return f3[WLIST2_IDX](x, y,th);
+    if (!Jwork_available(th, 2))
+        return f3[WLIST2_IDX](x, y,th);
+    int tail = Jwork_cell(y, NIL, 0, th);
+    return Jwork_cell(x, tail, 0, th);
 }
 
 
@@ -635,13 +748,18 @@ static inline int Jcallsubr(int x, int y, int z, int th) {
 }
 
 static inline int Jwlist3(int x, int y, int z, int th) {
-    return f5[WLIST3_IDX](x, y, z, th);
+    if (!Jwork_available(th, 3))
+        return f5[WLIST3_IDX](x, y, z, th);
+    int tail = Jwork_cell(z, NIL, 0, th);
+    tail = Jwork_cell(y, tail, 0, th);
+    return Jwork_cell(x, tail, 0, th);
 }
 
 
 
 static inline char *Jgetname(int x)
 {
+    if (Jheap) return Jheap[x].name;
     return f6[GETNAME_IDX] (x);
 }
 

@@ -146,13 +146,29 @@ void dynamic_link(int x, int library)
     }
 
     void (*init_heap)(cell *) = dlsym(hmod, "init_heap");
-    if (init_heap)
+    if (init_heap) {
         init_heap(heap);
+        void (*init_bounds)(int, int) = dlsym(hmod, "init_term_bounds");
+        if (init_bounds)
+            init_bounds(cell_size, variant_max);
+    }
 
     void (*init_state)(const int *, int *, int *, int *) =
         dlsym(hmod, "init_thread_state");
     if (init_state)
         init_state(sp, wp, ac, proof);
+
+    void (*init_variants)(int (*)[THREADSIZE]) = dlsym(hmod, "init_variant_table");
+    if (init_variants)
+        init_variants(variant);
+
+    void (*init_trail)(int *, int (*)[THREADSIZE]) = dlsym(hmod, "init_unify_trail");
+    if (init_trail)
+        init_trail(sp, localstack);
+
+    void (*init_limits)(const int *) = dlsym(hmod, "init_work_limits");
+    if (init_limits)
+        init_limits(wp_max);
 
     /* Older compiled modules only use the regular dereference entry. */
     void (*init_tail)(int (*)(int, int)) = dlsym(hmod, "init_deref_tail");
