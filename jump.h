@@ -98,28 +98,37 @@ static inline int Jemergency_stop(void) {
 }
 
 
-static inline int Jcar(x){
+/* Older loaders leave this unset and use the function tables. */
+static cell *Jheap;
+
+void init_heap(cell *base) {
+    Jheap = base;
+}
+
+static inline int Jcar(int x) {
+    if (Jheap) return Jheap[x].val.car.intnum;
     return f1[CAR_IDX](x);
 }
 
 static inline int Jcdr(int x) {
+    if (Jheap) return Jheap[x].val.cdr.intnum;
     return f1[CDR_IDX](x);
 }
 
 static inline int Jcadr(int x) {
-    return f1[CADR_IDX](x);
+    return Jcar(Jcdr(x));
 }
 
 static inline int Jcaddr(int x) {
-    return f1[CADDR_IDX](x);
+    return Jcar(Jcdr(Jcdr(x)));
 }
 
 static inline int Jcaar(int x) {
-    return f1[CAAR_IDX](x);
+    return Jcar(Jcar(x));
 }
 
 static inline int Jcadar(int x) {
-    return f1[CADAR_IDX](x);
+    return Jcar(Jcdr(Jcar(x)));
 }
 
 static inline int Jprint(int x) {
@@ -141,7 +150,7 @@ static inline int Jlength(int x) {
 
 
 static inline int Jget_int(int x) {
-    return f1[GET_INT_IDX](x);
+    return x >= 0 ? (x & INT_MASK) : x;
 }
 
 static inline int Jlist1(int x) {
@@ -167,23 +176,34 @@ static inline int Jvariablep(int x) {
     return f1[VARIABLEP_IDX](x);
 }
 
-static inline int Jget_sp(int x) {
-    return f1[GET_SP_IDX](x);
+/* Keep the runtime proof counter separate from the module's proof[]. */
+static const int *Jsp;
+static int *Jwp, *Jac, *Jruntime_proof;
+
+void init_thread_state(const int *stack, int *work, int *alpha, int *counter) {
+    Jsp = stack;
+    Jwp = work;
+    Jac = alpha;
+    Jruntime_proof = counter;
 }
 
-
-static inline int Jget_wp(int x) {
-    return f1[GET_WP_IDX](x);
+static inline int Jget_sp(int th) {
+    return Jsp ? Jsp[th] : f1[GET_SP_IDX](th);
 }
 
-static inline int Jget_ac(int x) {
-    return f1[GET_AC_IDX](x);
+static inline int Jget_wp(int th) {
+    return Jwp ? Jwp[th] : f1[GET_WP_IDX](th);
 }
 
-static inline int Jinc_proof(int x) {
-    return f1[INC_PROOF_IDX](x);
+static inline int Jget_ac(int th) {
+    return Jac ? Jac[th] : f1[GET_AC_IDX](th);
 }
 
+static inline int Jinc_proof(int th) {
+    if (!Jruntime_proof) return f1[INC_PROOF_IDX](th);
+    Jruntime_proof[th]++;
+    return YES;
+}
 
 static inline int Jmakevariant(int x) {
     return f1[MAKEVARIANT_IDX](x);
@@ -266,16 +286,22 @@ static inline int Jlist2(int x, int y) {
 }
 
 static inline int Jset_car(int x, int y) {
-    return f2[SET_CAR_IDX](x, y);
+    if (!Jheap) return f2[SET_CAR_IDX](x, y);
+    Jheap[x].val.car.intnum = y;
+    return x;
 }
 
 static inline int Jset_cdr(int x, int y) {
-    return f2[SET_CDR_IDX](x, y);
+    if (!Jheap) return f2[SET_CDR_IDX](x, y);
+    Jheap[x].val.cdr.intnum = y;
+    return x;
 }
 
 
 static inline int Jset_aux(int x, int y) {
-    return f2[SET_AUX_IDX](x, y);
+    if (!Jheap) return f2[SET_AUX_IDX](x, y);
+    Jheap[x].aux = y;
+    return x;
 }
 
 static inline int Jnot_numeqp(int x, int y) {
@@ -284,7 +310,9 @@ static inline int Jnot_numeqp(int x, int y) {
 
 
 static inline int Jset_var(int x, int y) {
-    return f2[SET_VAR_IDX](x, y);
+    if (!Jheap) return f2[SET_VAR_IDX](x, y);
+    Jheap[x].var = y;
+    return x;
 }
 
 
@@ -297,11 +325,15 @@ static inline int Junbind(int x, int th) {
 }
 
 static inline int Jset_wp(int x, int th) {
-    return f2[SET_WP_IDX](x,th);
+    if (!Jwp) return f2[SET_WP_IDX](x, th);
+    Jwp[th] = x;
+    return 0;
 }
 
 static inline int Jset_ac(int x, int th) {
-    return f2[SET_AC_IDX](x,th);
+    if (!Jac) return f2[SET_AC_IDX](x, th);
+    Jac[th] = x;
+    return 0;
 }
 
 static fn2 tail_deref;
@@ -392,7 +424,9 @@ static inline int Jcopy_work(int x, int th) {
 
 
 static inline int Jset_proof(int x, int th) {
-    return f2[SET_PROOF_IDX](x, th);
+    if (!Jruntime_proof) return f2[SET_PROOF_IDX](x, th);
+    Jruntime_proof[th] = x;
+    return 1;
 }
 
 
@@ -613,7 +647,8 @@ static inline char *Jgetname(int x)
 
 static inline double Jget_flt(int x)
 {
-    return f7[GET_FLT_IDX] (x);
+    if (Jheap) return Jheap[x].val.fltnum;
+    return f7[GET_FLT_IDX](x);
 }
 
 

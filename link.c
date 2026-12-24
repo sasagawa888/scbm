@@ -145,6 +145,15 @@ void dynamic_link(int x, int library)
         current = next;
     }
 
+    void (*init_heap)(cell *) = dlsym(hmod, "init_heap");
+    if (init_heap)
+        init_heap(heap);
+
+    void (*init_state)(const int *, int *, int *, int *) =
+        dlsym(hmod, "init_thread_state");
+    if (init_state)
+        init_state(sp, wp, ac, proof);
+
     /* Older compiled modules only use the regular dereference entry. */
     void (*init_tail)(int (*)(int, int)) = dlsym(hmod, "init_deref_tail");
     if (init_tail)
