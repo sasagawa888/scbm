@@ -694,9 +694,79 @@ gen_SCBM_function31(P,A,[C|Cs],N) :-
     gen_clause_release(N),
     n_variable_convert(C,X),
     n_generate_variable(X,V),
-    gen_var(V),!,
+    gen_list_prefix(N,X,Cs,P,A),!,
     gen_a_nondet_clause(X,A,N,P,V),
     gen_SCBM_function31(P,A,Cs,N1).
+
+% Consume a deterministic prefix without changing the caller's saved goal.
+% Only compare already known integers. Otherwise use the normal clause order.
+gen_list_prefix(0,(Head :- Test,!,Call),Cs,P,A) :-
+    inline_order_call(Test,Call,Head,Op,_,X,Y),
+    list_step(Head,Call,X,Y,Step),!,
+    write('{ int advanced = 0;'),nl,
+    write('for (;;) {'),nl,
+    write('int pair = Jvariablep(arg1) ? Jderef_tail(arg1,th) : arg1;'),nl,
+    write('if (pair == NIL || !Jlistp(pair)) break;'),nl,
+    write('int lhs = Jcar(pair), rhs = arg2;'),nl,
+    write('if (Jvariablep(lhs)) lhs = Jderef_tail(lhs,th);'),nl,
+    write('if (Jvariablep(rhs)) rhs = Jderef_tail(rhs,th);'),nl,
+    write('if ((lhs >= 0 && lhs < INT_FLAG) || (rhs >= 0 && rhs < INT_FLAG)) break;'),nl,
+    write('int sp0 = Jget_sp(th), ac0 = Jget_ac(th), wp0 = Jget_wp(th);'),nl,
+    write('if (lhs '),write(Op),write(' rhs) {'),nl,
+    gen_list_step(Step),
+    gen_list_alternative(Cs),
+    % A failed output pattern can still allow a later clause. Retry this
+    % iteration normally, retaining bindings from the committed prefix.
+    write('Junbind(sp0,th); Jset_ac(ac0,th); Jset_wp(wp0,th); break;'),nl,
+    write('}'),nl,
+    write('if (advanced) {'),nl,
+    write('arglist = '),gen_prefix_args(1,A),write(';'),nl,
+    gen_committed_goal(P,A),
+    write('}}'),nl.
+gen_list_prefix(_,_,_,_,_).
+
+% The input was a nonempty list before any head bindings. The remaining
+% empty-list fact therefore cannot succeed even after undoing this step.
+gen_list_alternative([C,Base]) :-
+    n_variable_convert(Base,Fact), n_property(Fact,predicate),
+    Fact =.. [_,[]|_],
+    n_variable_convert(C,Clause), Clause = (Head :- Call),
+    recursive_body(Call,Head), n_property(Call,predicate),
+    list_step(Head,Call,_,_,Step),!,
+    write('} else {'),nl,
+    gen_list_step(Step),
+    write('}'),nl.
+gen_list_alternative(_) :- write('} else break;'),nl.
+
+list_step(Head,Call,H,Y,step(Args,V,H,T,Next)) :-
+    Head =.. [_|Args], Args = [Pair,Y|_], n_pair_list(Pair), Pair = [H|T],
+    n_compiler_variable(Y), not(n_compiler_anonymous(Y)),
+    n_compiler_variable(H), n_compiler_variable(T), H \== T,
+    not(n_compiler_anonymous(H)), not(n_compiler_anonymous(T)),
+    Args = [_|Rest], not(member(H,Rest)), not(member(T,Rest)),
+    Call =.. [_|Next], Next = [T|_],
+    n_generate_variable((Head :- Call),V).
+
+gen_list_step(step(Args,V,H,T,Next)) :-
+    direct_args(Args,[],1,V,V1,[_|Checks]),
+    remove_component(H,V1,V2), remove_component(T,V2,Remaining),
+    gen_var(Remaining),
+    gen_a_argument(H),write(' = Jcar(pair);'),nl,
+    gen_a_argument(T),write(' = Jcdr(pair);'),nl,
+    write('if ('),gen_head1(Checks,2),write(') {'),nl,
+    gen_prefix_update(Next,1),
+    write('Jinc_proof(th); if (advanced) Sinc_proof(th);'),nl,
+    write('advanced = 1; continue; }'),nl.
+
+gen_prefix_update([],_).
+gen_prefix_update([X|Xs],N) :-
+    write('arg'),write(N),write(' = '),gen_a_argument(X),write(';'),nl,
+    N1 is N+1, gen_prefix_update(Xs,N1).
+
+gen_prefix_args(N,A) :- N > A,!,write('NIL').
+gen_prefix_args(N,A) :-
+    write('Jwlistcons(arg'),write(N),write(','),
+    N1 is N+1,gen_prefix_args(N1,A),write(',th)').
 
 gen_SCBM_function4 :-
     write('success:'),nl,
@@ -741,19 +811,80 @@ gen_nondet_pred(P) :-
     write('}'),nl,nl.
 
 
+% A variable appearing once in the head as a whole argument can use
+% the caller's term directly. Keep V intact for saving continuations.
+% Only forward arguments to a single self-call, optionally guarded by
+% the inline comparison and cut. Other bodies may save intermediate goals.
+direct_body(Head,Body) :- recursive_body(Body,Head).
+direct_body(Head,(Test,!,Tail)) :-
+    inline_order_call(Test,Tail,Head,_,_,_,_).
+
+gen_nondet_head(Head,Body,V) :-
+    functor(Head,_,Arity), Arity > 0,
+    direct_body(Head,Body),
+    Head =.. [_|Args],
+    direct_args(Args,[],1,V,Remaining,Checks),!,
+    gen_direct_checks(Checks,Remaining).
+gen_nondet_head(Head,_,V) :-
+    gen_var(V),!,
+    write('Sinc_choice(th);'),nl,
+    gen_head(Head).
+
+% The first pattern has no earlier bindings. Junify_var in later positions
+% needs a variable, so exclude components repeated as whole arguments.
+gen_direct_checks([Pair|Rest],V) :-
+    n_pair_list(Pair), Pair = [H|T],
+    n_compiler_variable(H), n_compiler_variable(T), H \== T,
+    not(n_compiler_anonymous(H)), not(n_compiler_anonymous(T)),
+    not(member(H,Rest)), not(member(T,Rest)),
+    remove_component(H,V,V1), remove_component(T,V1,Remaining),!,
+    gen_var(Remaining),
+    write('Sinc_choice(th);'),nl,
+    write('i = Jvariablep(arg1) ? Jderef_tail(arg1,th) : arg1;'),nl,
+    write('if((i != NIL && Jlistp(i) ? ('),nl,
+    gen_a_argument(H),write(' = Jcar(i), '),
+    gen_a_argument(T),write(' = Jcdr(i), 1) : ('),nl,
+    gen_a_argument(H),write(' = Jmakevariant(th), '),
+    gen_a_argument(T),write(' = Jmakevariant(th),'),nl,
+    write('Junify_pair(arg1,'),gen_a_argument(Pair),write(',th) == YES))'),
+    gen_head_and(Rest),gen_head1(Rest,2),write(')'),nl.
+gen_direct_checks(Checks,V) :-
+    gen_var(V),
+    write('Sinc_choice(th);'),nl,
+    write('if('),gen_head1(Checks,1),write(')'),nl.
+
+remove_component(X,V,R) :-
+    append(Before,[X|After],V),!,
+    append(Before,After,R).
+
+% Skip assigned positions only in the generated head checks.
+direct_args([],_,_,V,V,[]).
+direct_args([X|Xs],Prev,N,V,R,[anoV|Checks]) :-
+    n_compiler_variable(X),
+    not(n_compiler_anonymous(X)),
+    n_generate_variable([Prev,Xs],Others),
+    not(member(X,Others)),
+    remove_component(X,V,V1),!,
+    gen_a_argument(X),write(' = arg'),write(N),write(';'),nl,
+    N1 is N+1,
+    direct_args(Xs,[X|Prev],N1,V1,R,Checks).
+direct_args([X|Xs],Prev,N,V,R,[X|Checks]) :-
+    N1 is N+1,
+    direct_args(Xs,[X|Prev],N1,V,R,Checks).
+
 % N is arity , M is Mth clause from 0.
 % clause
 gen_a_nondet_clause((Head :- Body),A,M,P,V) :-
-    write('Sinc_choice(th);'),nl,
-	gen_head(Head),write('{'),nl,
+    gen_nondet_head(Head,Body,V),write('{'),nl,
     gen_nondet_body(Body,A,M,Head,P,V),
     write('}'),nl,!.
 
 % nondet predicate
-gen_a_nondet_clause(P,A,M,_,_) :-
+gen_a_nondet_clause(P,A,M,_,V) :-
 	n_property(P,predicate),
+    gen_var(V),!,
     write('Sinc_choice(th);'),nl,
-	gen_head(P),
+    gen_head(P),
     write('{'),nl,
     write('goto success;'),nl,
     write('}'),nl,!.
@@ -799,22 +930,44 @@ check_cuts(_,_,C,C).
 
 % X=body A=arity Mth clause H=Head P=predname V=variant T=count nondet of before, C=cuts on the current path
 % A leading comparison cannot bind variables. On failure the current goal
-% already holds the next clause number. On success keep the normal cut and
-% recursive goal, whose arguments are saved before either goal executes.
-gen_nondet_body((Test,!,Tail),A,M,H,P,_) :-
+% already holds the next clause number. On success only the self-call remains.
+inline_order_call(Test,Tail,H,Op,Num,L,R) :-
     recursive_body(Tail,H),
     n_property(Tail,predicate),
     n_property(Test,builtin),
     integer_order_op(Test,Op),
     Test =.. [Pred,L,R],
     n_compiler_variable(L), n_compiler_variable(R),
-    n_findatom(Pred,builtin,Num),!,
+    n_findatom(Pred,builtin,Num).
+
+gen_nondet_body((Test,!,Tail),A,_,H,P,_) :-
+    inline_order_call(Test,Tail,H,Op,Num,L,R),!,
     write('const int lhs = Jderef('),gen_a_argument(L),write(',th);'),nl,
     write('const int rhs = Jderef('),gen_a_argument(R),write(',th);'),nl,
     gen_order_guard(Op,Num,loop),
-    gen_nondet_body1((!,Tail),A,M,0,H,P,[],0,0).
+    gen_committed_call(Tail,P,A).
 gen_nondet_body(X,A,M,H,P,V) :-
     gen_nondet_body1(X,A,M,0,H,P,V,0,0).
+
+% No choice precedes this cut inside the clause. Give the new goal the
+% owner's enclosing retry link, as Scut would, but keep its own choices.
+gen_committed_call(Tail,P,A) :-
+    Tail =.. [_|Args],
+    gen_nondet_body_argument(Args,[]),
+    gen_committed_goal(P,A).
+
+gen_committed_goal(P,A) :-
+    n_atom_convert(P,P1),
+    write('i = Smake_nondet(&&'),write(P1),write('_'),write(A),write(',0,th);'),nl,
+    write('Ssave_arg(arglist,th);'),nl,
+    write('proof_obj[i][FIRST_SCBM][th] = Sget_first(pc[th],th);'),nl,
+    write('if(Sprotect(pc[th],th)) Sset_protect(i,th);'),nl,
+    write('back = Sback(pc[th],th);'),nl,
+    write('Srepair(back,th);'),nl,
+    write('back = Scons(i,back,th);'),nl,
+    write('Sconc(Sfront(pc[th],th),back,th);'),nl,
+    write('pc[th] = back;'),nl,
+    write('goto loop;'),nl.
 
 gen_nondet_body1(end_of_body,A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N,join]),
