@@ -162,10 +162,6 @@ void dynamic_link(int x, int library)
     if (init_variants)
         init_variants(variant);
 
-    void (*init_trail)(int *, int (*)[THREADSIZE]) = dlsym(hmod, "init_unify_trail");
-    if (init_trail)
-        init_trail(sp, localstack);
-
     void (*init_limits)(const int *) = dlsym(hmod, "init_work_limits");
     if (init_limits)
         init_limits(wp_max);

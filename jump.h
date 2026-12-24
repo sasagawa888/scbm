@@ -124,11 +124,11 @@ static inline int Jcaddr(int x) {
 }
 
 static inline int Jcaar(int x) {
-    return Jcar(Jcar(x));
+    return f1[CAAR_IDX](x);
 }
 
 static inline int Jcadar(int x) {
-    return Jcar(Jcdr(Jcar(x)));
+    return f1[CADAR_IDX](x);
 }
 
 static inline int Jprint(int x) {
@@ -186,9 +186,7 @@ static inline int Jlistp(int x) {
 }
 
 static inline int Jvariablep(int x) {
-    if (!Jcell_size) return f1[VARIABLEP_IDX](x);
-    return (x > Jcell_size && x < Jvariant_max) ||
-        (Jincell(x) && Jheap[x].tag == SINGLE && Jheap[x].aux == VAR);
+    return f1[VARIABLEP_IDX](x);
 }
 
 static inline int Jatomp(int x) {
@@ -283,7 +281,6 @@ static inline int Jcons(int x, int y) {
 
 
 static inline int Jeqp(int x, int y) {
-    if (x == y) return 1;
     return f2[EQP_IDX](x, y);
 }
 
@@ -322,9 +319,7 @@ static inline int Jlist2(int x, int y) {
 }
 
 static inline int Jset_car(int x, int y) {
-    if (!Jheap) return f2[SET_CAR_IDX](x, y);
-    Jheap[x].val.car.intnum = y;
-    return x;
+    return f2[SET_CAR_IDX](x, y);
 }
 
 static inline int Jset_cdr(int x, int y) {
@@ -335,9 +330,7 @@ static inline int Jset_cdr(int x, int y) {
 
 
 static inline int Jset_aux(int x, int y) {
-    if (!Jheap) return f2[SET_AUX_IDX](x, y);
-    Jheap[x].aux = y;
-    return x;
+    return f2[SET_AUX_IDX](x, y);
 }
 
 static inline int Jnot_numeqp(int x, int y) {
@@ -346,9 +339,7 @@ static inline int Jnot_numeqp(int x, int y) {
 
 
 static inline int Jset_var(int x, int y) {
-    if (!Jheap) return f2[SET_VAR_IDX](x, y);
-    Jheap[x].var = y;
-    return x;
+    return f2[SET_VAR_IDX](x, y);
 }
 
 
@@ -388,23 +379,12 @@ static inline int Jderef_tail(int x, int th) {
     return (tail_deref ? tail_deref : f2[DEREF_IDX])(x, th);
 }
 
-static inline int Jalpha(int x) {
-    return x > Jcell_size && x < Jvariant_max;
-}
-
 static inline int Jderef(int x, int th) {
-    /* Follow variant links locally. Leave structure copying to deref. */
-    if (Jvariant) {
-        while (Jalpha(x)) {
-            int value = Jvariant[x - Jcell_size][th];
-            if (value == UNBIND) return x;
-            x = value;
-        }
+    if (Jvariant && x > Jcell_size && x < Jvariant_max) {
+        int value = Jvariant[x - Jcell_size][th];
+        if (value >= INT_FLAG) return value;
     }
-    /* Only bindings and nonempty structures need runtime dereferencing. */
-    if (x == NIL) return NIL;
-    if (Jcell_size && !Jstructurep(x) && !Jvariablep(x)) return x;
-    return f2[DEREF_IDX](x, th);
+    return f2[DEREF_IDX](x,th);
 }
 
 static const int *Jwp_max;
@@ -431,9 +411,7 @@ static inline int Jwork_cell(int x, int y, int aux, int th) {
 }
 
 static inline int Jwlist1(int x, int th) {
-    if (!Jwork_available(th, 1))
-        return f2[WLIST1_IDX](x,th);
-    return Jwork_cell(x, NIL, 0, th);
+    return f2[WLIST1_IDX](x,th);
 }
 
 
@@ -495,27 +473,7 @@ static inline int Jcomplement(int x, int th) {
     return f2[COMPLEMENT_IDX](x, th);
 }
 
-/* Optional writable trail. Older loaders keep using the typed unifiers. */
-static int *Jtrail_top;
-static int (*Jtrail)[THREADSIZE];
-
-void init_unify_trail(int *top, int (*trail)[THREADSIZE]) {
-    Jtrail_top = top;
-    Jtrail = trail;
-}
-
-/* Mirror push_stack, leaving both writes to the runtime on overflow. */
-static inline int Jtry_bind(int x, int value, int th) {
-    if (!Jtrail || !Jvariant || !Jalpha(x)) return 0;
-    int *slot = &Jvariant[x - Jcell_size][th];
-    if (*slot != UNBIND || Jtrail_top[th] >= STACKSIZE - 1) return 0;
-    *slot = value;
-    Jtrail[Jtrail_top[th]++][th] = x;
-    return 1;
-}
-
 static inline int Junify_nil(int x, int th) {
-    if (x == NIL || Jtry_bind(x, NIL, th)) return YES;
     return f2[UNIFY_NIL_IDX](x, th);
 }
 
@@ -564,21 +522,10 @@ static inline int Junify_pair(int x, int y, int th) {
 
 
 static inline int Junify_var(int x, int y, int th) {
-    /* Preserve unify_var's binding direction for two fresh variables. */
-    if (Jvariant && Jalpha(y) && Jvariant[y - Jcell_size][th] == UNBIND) {
-        if (Jalpha(x)) {
-            if (x != y && Jtry_bind(x, y, th)) return YES;
-        } else if ((!Jincell(x) || Jheap[x].tag != SINGLE ||
-                    (Jheap[x].aux != VAR && Jheap[x].aux != ANONY)) &&
-                   Jtry_bind(y, x, th)) {
-            return YES;
-        }
-    }
     return f3[UNIFY_VAR_IDX](x, y, th);
 }
 
 static inline int Junify_int(int x, int y, int th) {
-    if (Jtry_bind(x, y, th)) return YES;
     return f3[UNIFY_INT_IDX](x, y, th);
 }
 
@@ -595,7 +542,6 @@ static inline int Junify_str(int x, int y, int th) {
 }
 
 static inline int Junify_atom(int x, int y, int th) {
-    if (Jtry_bind(x, y, th)) return YES;
     return f3[UNIFY_ATOM_IDX](x, y, th);
 }
 
