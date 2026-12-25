@@ -744,8 +744,8 @@ typedef struct bidirectional {
     int entity;
 } bidirectional;
 
-#define LISTSIZE 50000
-#define OBJSIZE 500000
+#define LISTSIZE 100000
+#define OBJSIZE 100000
 #define BUILTIN 0
 #define NONDET  1
 #define DET 2
