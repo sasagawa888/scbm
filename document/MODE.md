@@ -103,7 +103,3 @@ The analyzer converts source variables to identifiers with `n_variable_convert/2
 | `a(N,Mode)` | Direct input or output mark for an argument position |
 
 When choosing a mode for a position, the analyzer checks direct argument marks first, then structural relationships, then variable marks and list elements.
-
-## Regression test
-
-After building SCBM, run `sh verify/mode.sh` from the repository root. The [test](../verify/mode.sh) compares the complete table with the expected entries twice in one session to check that repeated inference clears old results.
