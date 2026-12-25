@@ -312,6 +312,28 @@ get0_noechoは標準出力装置にその文字を表示しない。
 ### □ halt
 インタープリタから抜け出す。
 
+### □ ifthen(P, Q)
+使用前に `:- use_module(stdlib).` で標準ライブラリを読み込む。
+ゴール `P` が成功すると、最初の解の変数束縛を使って `Q` を実行する。`P` が失敗すると、呼び出し全体が失敗する。
+
+### □ ifthenelse(P, Q, R)
+使用前に `:- use_module(stdlib).` で標準ライブラリを読み込む。
+ゴール `P` が最初に成功した時点で `Q` を実行する。`R` を実行するのは `P` が失敗した場合に限る。
+`Q` が失敗した場合は、`R` を実行せずに呼び出し全体が失敗する。
+
+どちらの述語も、選んだ分岐の中ではバックトラックできる。`P` が一度成功すると、`P` の次の解は探索しない。
+
+```prolog
+?- use_module(stdlib).
+yes
+?- ifthen(member(X,[1,2]),X=2).
+no
+?- ifthenelse(fail,fail,true).
+yes
+?- ifthenelse(true,fail,true).
+no
+```
+
 ### □ instance(Ref,Term)
 その参照番号の項を戻す。
 
@@ -557,10 +579,21 @@ Xが未束縛変数かどうかを調べる。
 呼び出し側で必要なライブラリを読み込む。各ライブラリは単独で使用できる。
 公開述語の一覧と旧版からの移行方法は [MODULE.md](MODULE.md#standard-and-extension-libraries) を参照。
 
-### □ \\+(Goal)
-Goal を実行し，成功した場合は失敗し，失敗した場合は成功する（否定の失敗）。  
-Goal 内で行われた変数束縛は外側には影響しない。
+### □ `not(Goal)`, `\+(Goal)`
 
+`:- use_module(stdlib).` で標準ライブラリを読み込む。
+他の Prolog 処理系との互換性のため、`\+(Goal)` も `not(Goal)` と同じ「失敗による否定」として使える。
+どちらも `Goal` が一度でも成功すれば失敗し、有限回の探索で失敗が確定すれば一度だけ成功する。
+`Goal` 内の変数束縛は外側に残らない。
+
+```prolog
+?- not(fail).
+yes
+?- \+(fail).
+yes
+?- \+(true).
+no
+```
 
 ### □ atom_concat(A1,A2,A3)
 アトム A1 と A2 を連結した結果を A3 にユニフィケーションする。  
@@ -1187,7 +1220,6 @@ nonvar/1
 nospy/1
 notrace/0
 number/1
-not/1
 out/1
 open/3
 read/1

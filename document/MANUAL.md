@@ -320,6 +320,28 @@ get0_noecho does not display the character on the standard output device.
 ### □ halt
 Exits the interpreter. 
 
+### □ ifthen(P, Q)
+Load the standard library with `:- use_module(stdlib).`
+If `P` succeeds, execute `Q` with the bindings from the first solution of `P`. If `P` fails, the entire call fails.
+
+### □ ifthenelse(P, Q, R)
+Load the standard library with `:- use_module(stdlib).`
+Execute `Q` on the first success of `P`. Execute `R` only if `P` fails.
+If `Q` fails, the call fails without trying `R`.
+
+Both predicates allow backtracking within the selected branch. They never retry `P` after its first success.
+
+```prolog
+?- use_module(stdlib).
+yes
+?- ifthen(member(X,[1,2]),X=2).
+no
+?- ifthenelse(fail,fail,true).
+yes
+?- ifthenelse(true,fail,true).
+no
+```
+
 ### □ in(Port, Byte)
 Read one byte from the specified port.
 
@@ -574,10 +596,21 @@ Enclose the atom and function in quotation marks.
 Load each required library in the calling program. Each library can be used independently.
 See [Modules](MODULE.md#standard-and-extension-libraries) for exports and migration instructions.
 
-### □ \\+(Goal)
-Executes Goal. If Goal succeeds, this predicate fails.  
-If Goal fails, this predicate succeeds (negation as failure).  
-Variable bindings created inside Goal do not affect the outer context.
+### □ `not(Goal)`, `\+(Goal)`
+
+Load the standard library with `:- use_module(stdlib).`
+For compatibility with other Prolog systems, `\+(Goal)` is a synonym for `not(Goal)`.
+Both implement negation as failure. They fail as soon as `Goal` succeeds and succeed once if `Goal` finitely fails.
+Variable bindings made inside `Goal` do not persist.
+
+```prolog
+?- not(fail).
+yes
+?- \+(fail).
+yes
+?- \+(true).
+no
+```
 
 ### □ atom_concat(A1,A2,A3)
 Concatenates atoms A1 and A2 and unifies the result with A3.  
@@ -1119,8 +1152,6 @@ get0/1
 get0/2
 get0_noecho/1
 halt/0
-ifthen/2
-ifthenelse/3
 in/2
 inc/2
 instance/2
@@ -1140,7 +1171,6 @@ nonvar/1
 nospy/1
 notrace/0
 number/1
-not/1
 out/1
 open/3
 read/1

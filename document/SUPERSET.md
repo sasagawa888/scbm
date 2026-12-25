@@ -103,7 +103,8 @@ Ys = [2,3].
 
 - List operations — `append/3`, `member/2`, `select/3`, `length/2`
 - Integer enumeration — `between/3`
-- Control and negation as failure — `repeat/0`, `not/1`
+- Conditional execution — `ifthen/2`, `ifthenelse/3`
+- Control and negation as failure — `repeat/0`, `not/1`, `\+/1`
 
 ```prolog
 ?- use_module(stdlib).

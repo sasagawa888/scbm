@@ -5,13 +5,13 @@ SCBM-Prolog has several modularized libraries.
 
 | Directive in the calling program | Public predicates |
 | --- | --- |
-| `:- use_module(stdlib).` | `append/3`, `between/3`, `member/2`, `select/3`, `repeat/0`, `length/2`, `not/1` |
+| `:- use_module(stdlib).` | `append/3`, `between/3`, `member/2`, `select/3`, `repeat/0`, `length/2`, `not/1`, `\+/1`, `ifthen/2`, `ifthenelse/3` |
 | `:- use_module(extlib).` | `sub_atom/5`, `numbervars/3`, `'$VAR'/1`, `term_variables/2`, `unify_with_occurs_check/2`, `once/1`, `forall/2`, `maplist/2`, `maplist/3` |
 
 When updating older programs, replace `:- use_module(iso).` with
 `:- use_module(extlib).` The predicates `forall/2`, `maplist/2` and `maplist/3`
 moved from `stdlib` to `extlib`. Keep the `stdlib` directive if the
-program uses any of its seven predicates.
+program uses any of its ten predicates.
 
 Each library defines its own private helpers. For example, a program that
 calls only `maplist(succ, Xs, Ys)` needs only `extlib`. The following caller

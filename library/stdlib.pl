@@ -1,5 +1,6 @@
 % standard library 
-:- module(stdlib,[append/3,between/3,member/2,select/3,repeat/0,length/2,not/1]).
+:- module(stdlib,[append/3,between/3,member/2,select/3,repeat/0,length/2,not/1,
+          \+ / 1,ifthen/2, ifthenelse/3]).
 
 append([], Ys, Ys).
 append([X|Xs], Ys, [X|Zs]) :-
@@ -46,3 +47,13 @@ length_n([_|T], N) :-
 
 not(X) :- call(X), !, fail.
 not(_).
+
+\+(X) :- not(X).
+
+ifthen(Cond, Then) :-
+    call(Cond), !, call(Then).
+
+ifthenelse(Cond, Then, _) :-
+    call(Cond), !, call(Then).
+ifthenelse(_, _, Else) :-
+    call(Else).

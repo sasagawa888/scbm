@@ -11,21 +11,20 @@ REPL conjunctions and disjunctions can combine interpreted and compiled predicat
 
 The procedural control construct `(Condition -> Then ; Else)` is intentionally excluded from SCBM-Prolog.
 
-## `ifthenelse/3`
-
-The procedural predicate `ifthenelse/3` is also intentionally excluded from SCBM-Prolog.
-
-These constructs are outside the scope of the SCBM-Prolog specification and should not be implemented.
+For conditional execution, load `stdlib` with `:- use_module(stdlib).`
+Use `ifthen(Condition, Then)` or `ifthenelse(Condition, Then, Else)`.
+Both library predicates commit to the first solution of `Condition`.
+Only failure of `Condition` selects `Else`.
 
 ## `!` (Cut)
 
 SCBM-Prolog allows at most one cut in the body of a clause. Multiple cuts within the same clause body are not permitted.
 
-## `not/1`
+## Negation as failure
 
-Note that `not/1` differs from negation in classical logic.
-
-`\+` is not permitted.
+Load `stdlib` with `:- use_module(stdlib).` to use `not/1` and `\+/1`.
+For compatibility with other Prolog systems, SCBM accepts `\+(Goal)` as a synonym for `not(Goal)`.
+Both test whether `Goal` finitely fails. Neither implements classical negation.
 
 ## Nested Disjunctions
 

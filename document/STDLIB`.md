@@ -19,7 +19,8 @@ The module exports the following predicates:
 
 ```prolog
 :- module(stdlib, [append/3, between/3, member/2,
-                  select/3, repeat/0, length/2, not/1]).
+                  select/3, repeat/0, length/2, not/1, \+ / 1,
+                  ifthen/2, ifthenelse/3]).
 ```
 
 ### Predicate Summary
@@ -32,7 +33,9 @@ The module exports the following predicates:
 | `select/3` | Remove one occurrence of an element from a list | Enumerates possible removals |
 | `repeat/0` | Succeed indefinitely on backtracking | Unbounded |
 | `length/2` | Measure a proper list or construct a list of a given length | Deterministic for an instantiated finite list |
-| `not/1` | Succeed when a goal fails | At most one success |
+| `not/1`, `\+/1` | Succeed when a goal fails | At most one success |
+| `ifthen/2` | Run the second goal if the condition succeeds | Enumerates solutions of the second goal |
+| `ifthenelse/3` | Choose a goal according to the condition | Enumerates solutions of the selected goal |
 
 ## Predicate Reference
 
@@ -200,7 +203,7 @@ List = [a,b,c].
 With both arguments free, backtracking generates progressively longer lists.
 The search has no finite end.
 
-### `not(+Goal)`
+### `not(+Goal)` and `\+(+Goal)`
 
 **Description:** Implements **negation as failure**. The predicate succeeds if `Goal` finitely fails and fails if `Goal` succeeds at least once.
 
@@ -211,6 +214,12 @@ This is an operational form of negation, not classical logical negation.
 **Examples:**
 
 ```prolog
+?- \+(true).
+no
+
+?- \+(fail).
+yes
+
 ?- not(true).
 no
 
@@ -233,7 +242,11 @@ yes
 
 **Definition:**
 
-The predicate is supplied as part of the standard library, using the SCBM-Prolog implementation of negation as failure.
+For compatibility with other Prolog systems, `stdlib` defines `\+/1` in terms of `not/1`.
+
+```prolog
+\+(X) :- not(X).
+```
 
 **Important limitations:**
 
@@ -253,11 +266,45 @@ no
 
 The predicate is most useful when the variables involved in the tested goal are sufficiently instantiated.
 
+### `ifthen(+Condition, +Then)`
+
+If `Condition` fails, the call fails. Otherwise, `Then` runs with the bindings from the first solution of `Condition`.
+In the example below, `member/2` binds `X` to `1`. When `X=2` fails, `ifthen/2` does not retry `member/2`.
+
+```prolog
+?- ifthen(member(X,[1,2]),X=2).
+no
+```
+
+### `ifthenelse(+Condition, +Then, +Else)`
+
+The first success of `Condition` selects `Then`. If `Condition` fails, `Else` runs with the bindings that existed before the condition was called.
+Failure of `Then` never transfers control to `Else`.
+
+```prolog
+?- ifthenelse(true,fail,true).
+no
+?- findall(X,ifthenelse(fail,X=a,member(X,[b,c])),[b,c]).
+yes
+```
+
+Both predicates take callable goals. The cut commits to the first solution of the condition and leaves the selected branch free to produce multiple solutions.
+
+```prolog
+ifthen(Cond, Then) :-
+    call(Cond), !, call(Then).
+
+ifthenelse(Cond, Then, _) :-
+    call(Cond), !, call(Then).
+ifthenelse(_, _, Else) :-
+    call(Else).
+```
+
 ## Operational Notes
 
 - These predicates are provided through the standard library rather than requiring user programs to define them individually.
 - Backtracking behavior follows the order of the clauses and goals shown above.
-- `not/1` uses negation as failure and does not perform classical logical negation.
+- `not/1` and `\+/1` use negation as failure and do not perform classical logical negation.
 - The examples show logical answers in a conventional Prolog style. Exact prompts, continuation characters, and variable formatting may differ in the SCBM-Prolog REPL.
 - List-processing predicates are primarily intended for proper lists; calls with free or partially instantiated lists can create unbounded search spaces.
 - The library intentionally favors small, readable definitions over specialized optimizations or full compatibility with every ISO Prolog library predicate.
