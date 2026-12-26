@@ -2245,6 +2245,8 @@ gen_tail_body(X,N) :-
     X =.. [_|A],
     write('{'),nl,
     gen_tail_args(A,1),
+    % The jump bypasses both runtime dispatch and predicate entry.
+    write('Jinc_proof(th); Sinc_proof(th);'),nl,
     % Keep bindings reachable from the caller and the next iteration.
     write('goto loop'),write(N),write(';'),nl,
     write('}'),nl.
@@ -2792,20 +2794,19 @@ tail_recursive(_,_,P,_,_,_) :-
     %write(user_output,P),nl,
     P > 1,
     !,fail.
-tail_recursive([(Head :- !)|Cs],T,P,H,A,N) :-
-    independ_head(Head),
+tail_recursive([(_ :- !)|Cs],T,P,H,A,N) :-
     H1 is H+1,!,
     tail_recursive(Cs,T,P,H1,A,N).
 tail_recursive([(Head :- Body)|Cs],T,P,H,A,N) :-
-    independ_head(Head),
     not(tail_body(Head,Body)),
+    safe_tail_head(Head,Body),
     det_body(Head,Body,[]),
     H1 is H+1,!,
     tail_recursive(Cs,T,P,H1,A,N).
 tail_recursive([(Head :- Body)|Cs],T,P,H,A,N) :-
     %write(user_output,Head),nl,write(user_output,Body),nl,
-    independ_head(Head),
     butlast_body(Body,Body1),
+    safe_tail_head(Head,Body1),
     independ_body(Head,Body1),
     det_body(Head,Body1,[]),
     tail_body(Head,Body),
@@ -2826,6 +2827,16 @@ tail_recursive([X|Cs],D,P,H,A,N) :-
 tail_recursive([_|Cs],D,P,H,A,N) :-
     tail_recursive(Cs,D,P,H,A,N).
 
+% A cut in the clause prefix commits before the tail jump or base return.
+safe_tail_head(Head,_) :-
+    independ_head(Head), !.
+safe_tail_head(_,Body) :-
+    committed_body(Body).
+
+committed_body(!).
+committed_body((!,_)) :- !.
+committed_body((_,Rest)) :-
+    committed_body(Rest).
 
 independ_head(Head) :-
     extract_variable(Head,Args),
