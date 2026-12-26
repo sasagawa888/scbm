@@ -2577,74 +2577,83 @@ gen_a_det_body(cinline(X)) :-
     nl.
 
 gen_a_det_body(X is Y) :-
-    write('if(Junify('),
+    gen_inline_test,
+    write('Junify('),
     gen_a_argument(X),
     write(','),
     eval_form(Y),
     write(','),
     write(th),
-    write(')==YES && Sinc_proof(th)==YES)'),nl.
+    write(')==YES)'),nl.
 
 gen_a_det_body(X = Y) :-
-    write('if(Junify('),
+    gen_inline_test,
+    write('Junify('),
     gen_a_argument(X),
     write(','),
     gen_a_argument(Y),
     write(','),
     write(th),
-    write(')==YES && Sinc_proof(th)==YES)'),nl.
+    write(')==YES)'),nl.
 
 
 gen_a_det_body(X \= Y) :-
-    write('if(Junify('),
+    gen_inline_test,
+    write('Junify('),
     gen_a_argument(X),
     write(','),
     gen_a_argument(Y),
     write(','),
     write(th),
-    write(')==NO && Sinc_proof(th)==YES)'),nl.
+    write(')==NO)'),nl.
 
 gen_a_det_body(X =:= Y) :-
-    write('if(Jnumeqp('),
+    gen_inline_test,
+    write('Jnumeqp('),
     eval_form(X),
     write(','),
     eval_form(Y),
-    write(') && Sinc_proof(th)==YES)'),nl.
+    write('))'),nl.
 
 gen_a_det_body(X =\= Y) :-
-    write('if(!Jnumeqp('),
+    gen_inline_test,
+    write('!Jnumeqp('),
     eval_form(X),
     write(','),
     eval_form(Y),
-    write(') && Sinc_proof(th)==YES)'),nl.
+    write('))'),nl.
 
 gen_a_det_body(X < Y) :-
-    write('if(Jsmallerp('),
+    gen_inline_test,
+    write('Jsmallerp('),
     eval_form(X),
     write(','),
     eval_form(Y),
-    write(') && Sinc_proof(th)==YES)'),nl.
+    write('))'),nl.
 
 gen_a_det_body(X =< Y) :-
-    write('if(Jeqsmallerp('),
+    gen_inline_test,
+    write('Jeqsmallerp('),
     eval_form(X),
     write(','),
     eval_form(Y),
-    write(') && Sinc_proof(th)==YES)'),nl.
+    write('))'),nl.
 
 gen_a_det_body(X > Y) :-
-    write('if(Jgreaterp('),
+    gen_inline_test,
+    write('Jgreaterp('),
     eval_form(X),
     write(','),
     eval_form(Y),
-    write(') && Sinc_proof(th)==YES)'),nl.
+    write('))'),nl.
 
 gen_a_det_body(X >= Y) :-
-    write('if(Jeqgreaterp('),
+    gen_inline_test,
+    write('Jeqgreaterp('),
     eval_form(X),
     write(','),
     eval_form(Y),
-    write(') && Sinc_proof(th)==YES)'),nl.
+    write('))'),nl.
 
 
 % use_module
@@ -2665,7 +2674,8 @@ gen_a_det_body(',') :-
 gen_a_det_body(X) :-
     n_property(X,builtin),
     X =.. [P|A],
-    write('if (Jcall_det(Jmakesys("'),
+    % Jcall_det counts the runtime call. Keep the module count in sync.
+    write('if (Sinc_proof(th), Jcall_det(Jmakesys("'),
     write_builtin_name(P),
     write('"),'),
     gen_argument(A),
@@ -2690,6 +2700,11 @@ write_builtin_name(P) :- write(P).
 
 
 
+
+% Inline tests bypass dispatch. Count each attempt, including failures,
+% only when control reaches this condition in the nested if chain.
+gen_inline_test :-
+    write('if(Jinc_proof(th), Sinc_proof(th), ').
 
 %------------------------analizer-------------------------
 
