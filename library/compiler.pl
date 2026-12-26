@@ -278,6 +278,8 @@ gen_prototype :-
     gen_type_declare(P),
     fail.
 gen_prototype :-
+    % Keep saved label addresses and computed gotos in the same function body.
+    write('__attribute__((noinline,noclone))'),nl,
     write('static int user_scbm(int pred, int arity, int clause, int arglist, int rest, int th);'),nl.
 
 % generate all predicate code
@@ -969,6 +971,10 @@ gen_committed_goal(P,A) :-
     write('pc[th] = back;'),nl,
     write('goto loop;'),nl.
 
+% DCG actions can put a conjunction before the remaining goals.
+gen_nondet_body1(((X,Y),Rest),A,M,N,H,P,V,T,C) :- !,
+    gen_nondet_body1((X,Y,Rest),A,M,N,H,P,V,T,C).
+
 gen_nondet_body1(end_of_body,A,M,N,H,P,V,T,C) :-
     gen_label([P,A,M,N,join]),
     write('front = Sfront(pc[th],th);'),nl,
@@ -1335,6 +1341,10 @@ gen_disj_det_obj(P,A,M,N,D) :-
     write('Ssave_arg(arglist,th);'),nl.
 
 
+
+% DCG actions can put a conjunction before the remaining goals.
+gen_disj_body(((X,Y),Rest),A,M,N,H,P,V,D,C) :- !,
+    gen_disj_body((X,Y,Rest),A,M,N,H,P,V,D,C).
 
 gen_disj_body(end_of_body,A,M,N,H,P,V,D,C) :-
     gen_label([P,A,M,N,D,join]),
@@ -2213,7 +2223,9 @@ gen_a_tail_clause((Head :- Body),A,_) :-
 gen_a_tail_clause(Head,_,_) :-
     n_property(Head,predicate),
     gen_head(Head),
-    gen_tail_success.
+    % An unbound argument can match both [] and a later list pattern.
+    % Retry only on ordinary failure, preserving cut and success results.
+    gen_tail_success(retry).
 
 gen_tail_clause_body(Head,Body,A) :-
     tail_body(Head,Body),
@@ -2222,7 +2234,10 @@ gen_tail_clause_body(Head,Body,A) :-
 gen_tail_clause_body(_,Body,_) :-
     gen_tail_body(Body,base).
 
-gen_tail_success :-
+gen_tail_success(retry) :-
+    write('{int r = Jprove_all(rest,Jget_sp(th),th); if(r != NO) return(r);}'),nl.
+
+gen_tail_success(commit) :-
     write('{return(Jprove_all(rest,Jget_sp(th),th));}'),nl.
 
 gen_tail_body((!,Y),N) :-
@@ -2236,11 +2251,11 @@ gen_tail_body((X,Y),N) :-
     gen_tail_body(Y,N).
 gen_tail_body(!,base) :-
     !,
-    gen_tail_success.
+    gen_tail_success(commit).
 gen_tail_body(X,base) :-
     !,
     gen_a_det_body(X),
-    gen_tail_success.
+    gen_tail_success(commit).
 gen_tail_body(X,N) :-
     X =.. [_|A],
     write('{'),nl,
@@ -2814,14 +2829,14 @@ tail_recursive([(_ :- !)|Cs],T,P,H,A,N) :-
     tail_recursive(Cs,T,P,H1,A,N).
 tail_recursive([(Head :- Body)|Cs],T,P,H,A,N) :-
     not(tail_body(Head,Body)),
-    safe_tail_head(Head,Body),
+    safe_tail_exit(Cs,Head,Body),
     det_body(Head,Body,[]),
     H1 is H+1,!,
     tail_recursive(Cs,T,P,H1,A,N).
 tail_recursive([(Head :- Body)|Cs],T,P,H,A,N) :-
     %write(user_output,Head),nl,write(user_output,Body),nl,
     butlast_body(Body,Body1),
-    safe_tail_head(Head,Body1),
+    safe_tail_exit(Cs,Head,Body1),
     independ_body(Head,Body1),
     det_body(Head,Body1,[]),
     tail_body(Head,Body),
@@ -2832,7 +2847,8 @@ tail_recursive([X|Cs],D,P,H,A,N) :-
     n_property(X,predicate),
     X =.. [_|Args],
     member([],Args),
-    H1 = H+1,!,
+    disjoint_tail_facts(Args,Cs),
+    H1 is H+1,!,
     tail_recursive(Cs,D,P,H1,A,N).
 tail_recursive([X|Cs],D,P,H,A,N) :-
     n_property(X,predicate),
@@ -2841,6 +2857,23 @@ tail_recursive([X|Cs],D,P,H,A,N) :-
     tail_recursive(Cs,D,P1,H,A,N).
 tail_recursive([_|Cs],D,P,H,A,N) :-
     tail_recursive(Cs,D,P,H,A,N).
+
+% A base return and a recursive jump both discard later alternatives.
+safe_tail_exit([],Head,Body) :-
+    safe_tail_head(Head,Body).
+safe_tail_exit([_|_],_,Body) :-
+    committed_body(Body).
+
+% An empty-list fact must be distinguishable from every later head.
+disjoint_tail_facts(_,[]).
+disjoint_tail_facts(Args,[(Head :- _)|Cs]) :-
+    Head =.. [_|Other],
+    distinct_list_args(Args,Other),
+    disjoint_tail_facts(Args,Cs).
+
+distinct_list_args([[]|_],[[_|_]|_]) :- !.
+distinct_list_args([_|Xs],[_|Ys]) :-
+    distinct_list_args(Xs,Ys).
 
 % A cut in the clause prefix commits before the tail jump or base return.
 safe_tail_head(Head,_) :-

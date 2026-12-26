@@ -1991,10 +1991,15 @@ int unify_pair(int x, int y, int th)
     if (anonymousp(x))
         return YES;
 
-    /* Handle an atom-variable. */
+    /* Preserve aliases created by earlier head arguments. */
     if (atom_variable_p(x)) {
-        bindsym(x, y, th);
-        return YES;
+        x = follow_binding(x, th);
+        if (variablep(x)) {
+            bindsym(x, y, th);
+            return YES;
+        }
+        if (anonymousp(x))
+            return YES;
     }
 
     /* Handle a pair list. */
@@ -2095,7 +2100,7 @@ int unify_long(int x, int y, int th)
         x1 = deref(x, th);
 
         if (variablep(x1)) {
-            bindsym(x, y, th);
+            bindsym(x1, y, th);
             return YES;
         }
 
@@ -2112,7 +2117,7 @@ int unify_long(int x, int y, int th)
 }
 
 
-// typed unify. y is a long integer
+// typed unify. y is a bignum
 int unify_big(int x, int y, int th)
 {
     int x1;
@@ -2124,7 +2129,7 @@ int unify_big(int x, int y, int th)
         x1 = deref(x, th);
 
         if (variablep(x1)) {
-            bindsym(x, y, th);
+            bindsym(x1, y, th);
             return YES;
         }
 
@@ -2152,7 +2157,7 @@ int unify_atom(int x, int y, int th)
         x1 = deref(x, th);
 
         if (variablep(x1)) {
-            bindsym(x, y, th);
+            bindsym(x1, y, th);
             return YES;
         }
 
@@ -2180,7 +2185,7 @@ int unify_str(int x, int y, int th)
         x1 = deref(x, th);
 
         if (variablep(x1)) {
-            bindsym(x, y, th);
+            bindsym(x1, y, th);
             return YES;
         }
 

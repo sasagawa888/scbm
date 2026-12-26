@@ -87,6 +87,7 @@ iota(+Start, +End, ?List)
 
 
 Generates a list of consecutive integers from Start to End (inclusive).
+Returns one list when Start is less than or equal to End. Fails when Start is greater than End.
 
 Example
 
@@ -120,6 +121,7 @@ make_list(+N, +Element, ?List)
 
 
 Creates a list of length N where every element is Element.
+A length of zero produces the empty list. Negative lengths fail.
 
 Example
 

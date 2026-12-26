@@ -33,8 +33,13 @@ nth0(N,[X|Xs],Y) :-
 
 iota(S,S,[S]).
 iota(S,E,[S|L]) :-
+    iota_next(S,E),
     S1 is S+1,
     iota(S1,E,L).
+
+% A supplied list can determine an unbound endpoint.
+iota_next(_,E) :- var(E), !.
+iota_next(S,E) :- S < E.
 
 take(0,L,[]).
 take(N,[L|Ls],[L|Y]) :-
@@ -48,6 +53,7 @@ drop(N,[L|Ls],Y) :-
 
 make_list(0,X,[]).
 make_list(N,X,[X|Y]) :-
+    N > 0,
     N1 is N-1,
     make_list(N1,X,Y).
 

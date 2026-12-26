@@ -280,7 +280,8 @@ void alloc_cell(int requested_size)
     if (requested_size <= 0)
 	requested_size = DEFAULT_CELL_SIZE;
 
-    cell_area = malloc(sizeof(cell) * requested_size);
+    /* Fresh cells must start with NIL operator specs and null name pointers. */
+    cell_area = calloc(requested_size, sizeof *cell_area);
     if (!cell_area) {
 	fprintf(stderr, "Cannot allocate cell_area\n");
 	exit(1);

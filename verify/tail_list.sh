@@ -91,3 +91,63 @@ halt.
 PL
 grep -Fq 'answers([1,2,3,4])' result.log
 grep -Fq 'found(3)' result.log
+
+# A cut in the base case cannot commit a parent's overlapping branches.
+cat > choose.pl <<'PL'
+choose([],A,A) :- !.
+choose([H|T],A,R) :- H > 0, choose(T,[H|A],R).
+choose([H|T],A,R) :- H < 10, choose(T,A,R).
+PL
+"$root/scbm" -r > compile.log <<'PL'
+use_module(compiler).
+compile_file('./choose.pl').
+halt.
+PL
+grep -Fq 'compiling choose/3 nondet' compile.log
+"$root/scbm" -r > result.log <<'PL'
+['./choose.o'].
+findall(X,choose([1,2],[],X),L),write(choices(L)),nl,fail.
+choose([1],[],[]),write(retried),nl,fail.
+halt.
+PL
+grep -Fq 'choices([[2,1],[1],[2],[]])' result.log
+grep -Fq retried result.log
+
+# An uncommitted base case must allow retry after its continuation fails.
+cat > steps.pl <<'PL'
+steps(N,R) :- N>=0, R is N.
+steps(N,R) :- N>0, M is N-1, steps(M,R).
+stops(N,R) :- N>=0, !, R is N.
+stops(N,R) :- N>0, M is N-1, stops(M,R).
+paths([],_).
+paths(X,N) :- N>0, M is N-1, paths(X,M).
+listdepth([],_).
+listdepth([a|T],N) :- N>0, M is N-1, listdepth(T,M).
+PL
+"$root/scbm" -r > compile.log <<'PL'
+use_module(compiler).
+compile_file('./steps.pl').
+halt.
+PL
+grep -Fq 'compiling steps/2 nondet' compile.log
+grep -Fq 'compiling stops/2 tail' compile.log
+grep -Fq 'compiling paths/2 nondet' compile.log
+grep -Fq 'compiling listdepth/2 tail' compile.log
+for ext in pl o; do
+    "$root/scbm" -r > result.log <<PL
+['./steps.$ext'].
+findall(X,steps(2,X),L),write(steps(L)),nl,fail.
+steps(2,X),X=1,write(retried(X)),nl,fail.
+findall(X,stops(2,X),L),write(stops(L)),nl,fail.
+findall(ok,paths([],2),L),write(paths(L)),nl,fail.
+findall(X,listdepth(X,2),L),write(depth(L)),nl,fail.
+findall(X,(listdepth(X,2),!),L),write(first(L)),nl,fail.
+halt.
+PL
+    grep -Fq 'steps([2,1,0])' result.log
+    grep -Fq 'retried(1)' result.log
+    grep -Fq 'stops([2])' result.log
+    grep -Fq 'paths([ok,ok,ok])' result.log
+    grep -Fq 'depth([[],[a],[a,a]])' result.log
+    grep -Fq 'first([[]])' result.log
+done

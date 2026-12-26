@@ -62,7 +62,7 @@ void init_builtin(void)
     defbuiltin("chdir", b_chdir, 1);
     defbuiltin("close", b_close, 1);
     defbuiltin("clause", b_clause, 2);
-    defbuiltin("compare", b_compare, 2);
+    defbuiltin("compare", b_compare, 3);
     defbuiltin("concat", b_concat, 3);
     defbuiltin("consult", b_consult, list2(1, 2));
     defbuiltin("create", b_create, 2);
@@ -73,7 +73,7 @@ void init_builtin(void)
     defbuiltin("current_op", b_current_op, 3);
     defbuiltin("current_predicate", b_current_predicate, 1);
     defbuiltin("date", b_date, 1);
-    defbuiltin("date_day", b_date_day, 1);
+    defbuiltin("date_day", b_date_day, 2);
     defbuiltin("dec", b_dec, 2);
     defbuiltin("delete", b_delete, 1);
     defbuiltin("display", b_display, 1);
@@ -93,7 +93,7 @@ void init_builtin(void)
     defbuiltin("float", b_real, 1);
     defbuiltin("float_text", b_float_text, 3);
     defbuiltin("functor", b_functor, 3);
-    defbuiltin("gc", b_gbc, 0);
+    defbuiltin("gc", b_gbc, 1);
     defbuiltin("get", b_get, list2(1, 2));
     defbuiltin("get0", b_get0, list2(1, 2));
     defbuiltin("get0_noecho", b_get0_noecho, 1);
@@ -102,7 +102,7 @@ void init_builtin(void)
     defbuiltin("inc", b_inc, 2);
     defbuiltin("instance", b_instance, 2);
     defbuiltin("integer", b_integer, 1);
-    defbuiltin("int_text", b_int_text, 3);
+    defbuiltin("int_text", b_int_text, 2);
     defbuiltin("key", b_key, list2(1, 2));
     defbuiltin("keysort", b_keysort, 2);
     defbuiltin("leash", b_leash, 1);
@@ -134,7 +134,7 @@ void init_builtin(void)
     defbuiltin("recorda", b_recorda, 3);
     defbuiltin("recordz", b_recordz, 3);
     defbuiltin("recorded", b_recorded, 3);
-    defbuiltin("recordh", b_recordh, 4);
+    defbuiltin("recordh", b_recordh, 3);
     defbuiltin("ref", b_ref, 1);
     defbuiltin("retract", b_retract, 1);
     defbuiltin("retractall", b_retractall, 1);
@@ -5533,7 +5533,7 @@ int b_date_day(int arglist, int rest, int th)
     int n, ind, arg1, arg2, y, m, d, w;
 
     n = length(arglist);
-    ind = makeind("data_day", n, th);
+    ind = makeind("date_day", n, th);
     if (n == 2) {
 	arg1 = car(arglist);
 	arg2 = cadr(arglist);

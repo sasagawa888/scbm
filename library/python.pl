@@ -19,6 +19,5 @@ send_python(File,Res) :-
              }
              if (pclose(fp) != 0) {return NO;}
              printf("%s",str);
-             if(Junify(varRes,Jmakestr(str),th)==YES)
-             return(Jprove_all(rest,Jget_sp(th),th));$).
+             if (Junify(varRes,Jmakestr(str),th) != YES) {return NO;}$).
 

@@ -259,6 +259,7 @@ void dynamic_link(int x, int library)
     init_f3(UNIFY_VAR_IDX, (tpred) unify_var);
     init_f3(UNIFY_INT_IDX, (tpred) unify_int);
     init_f3(UNIFY_FLT_IDX, (tpred) unify_flt);
+    init_f3(UNIFY_LONG_IDX, (tpred) unify_long);
     init_f3(UNIFY_BIG_IDX, (tpred) unify_big);
     init_f3(UNIFY_STR_IDX, (tpred) unify_str);
     init_f3(UNIFY_ATOM_IDX, (tpred) unify_atom);
