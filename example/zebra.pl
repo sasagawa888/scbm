@@ -39,15 +39,10 @@ adjacent(A, B, Ls) :- append(_, [B,A|_], Ls).
 test :- between(1,1000,N),zebra_owner(O),fail.
 
 /*
-Clue 6 allows the green and white houses in either order.
-Both layouts give the same answers to the first two queries.
-
 ?- zebra_owner(Owner).
-Owner = japanese ;
 Owner = japanese .
 
 ?- water_drinker(Drinker).
-Drinker = norwegian ;
 Drinker = norwegian .
 
 % Show the two layouts.
