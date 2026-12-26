@@ -27,7 +27,7 @@ length([_|Xs], N) :-
     N is M + 1.
 
 %type(f,a,t).  (functor,arity,type) nondet det tail dyn mut
-%mode(f,1,[+]).  (functor,arity,modelist)
+
 
 option(non,non). % for GCC option 
 
