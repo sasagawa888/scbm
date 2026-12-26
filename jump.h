@@ -380,6 +380,10 @@ static inline int Jderef_tail(int x, int th) {
 }
 
 static inline int Jderef(int x, int th) {
+    if (Jvariant && x > Jcell_size && x < Jvariant_max) {
+        int value = Jvariant[x - Jcell_size][th];
+        if (value >= INT_FLAG) return value;
+    }
     return f2[DEREF_IDX](x,th);
 }
 

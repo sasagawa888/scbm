@@ -1695,6 +1695,22 @@ void heapdump(int start, int end)
 
 
 //Prolog unification
+int deref(int x, int th)
+{
+    int temp;
+
+    if (IS_NIL(x))
+	return (NIL);
+    else if (!structurep(x))
+	return (deref1(x, th));
+    else {
+	temp = wcons(deref(car(x), th), deref(cdr(x), th), th);
+	SET_AUX(temp, GET_AUX(x));
+	return (temp);
+    }
+}
+
+
 static inline int follow_binding(int x, int th)
 {
     for (;;) {
@@ -1709,27 +1725,9 @@ static inline int follow_binding(int x, int th)
 
         if (res == UNBIND)
             return x;
-        if (res >= INT_FLAG)
-            return res;
 
         x = res;
     }
-}
-
-int deref(int x, int th)
-{
-    int temp;
-
-    if (IS_NIL(x) || x >= INT_FLAG)
-        return x;
-
-    x = follow_binding(x, th);
-    if (IS_NIL(x) || !structurep(x))
-        return x;
-
-    temp = wcons(deref(car(x), th), deref(cdr(x), th), th);
-    SET_AUX(temp, GET_AUX(x));
-    return temp;
 }
 
 int deref1(int x, int th)
